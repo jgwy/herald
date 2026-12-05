@@ -1,0 +1,8 @@
+{
+ "name": "example",
+ "version": "1.0.0",
+ "description": "示例扩展：演示工具、看板组件和 CLI 命令的写法（只在 profile.extensions 点名时加载）。",
+ "cliTier": "friend",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

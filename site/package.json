@@ -1,0 +1,15 @@
+{
+  "name": "herald-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Herald website: landing page, documentation and changelog, built to static files in dist/.",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {
+    "github-slugger": "^2.0.0",
+    "marked": "^18.4.0"
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/
+*.sqlite*
+*.key
+*.tar*
+.DS_Store
+# A deployment's own settings and material (config/README.md): kept out of the kernel's repository.
+config/profile.json
+config/mcp.json
+config/persona.md
+config/library/
+config/skills/
+config/*.local.*
+# Third-party skills are fetched (scripts/fetch-skills); your own skills are yours to track or not.
+skills/*
+!skills/manifest.json

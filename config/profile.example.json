@@ -1,0 +1,10 @@
+{
+  "agent": {"name": "Herald"},
+  "owner": {"name": "Alex", "nickname": ""},
+  "timezone": {"id": "UTC", "label": "UTC"},
+  "language": "English",
+  "publicUrl": "https://agent.example.com",
+  "github": {"account": "your-github-login", "orgs": ["your-org"]},
+  "gitlab": {"host": "gitlab.example.com", "label": "GitLab"},
+  "network": {"intranetHosts": [], "intranetProxy": "", "ownerWrite": false}
+}

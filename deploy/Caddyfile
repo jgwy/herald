@@ -1,0 +1,32 @@
+# Behind a CDN, trust its address ranges so the client address is the visitor's, not the CDN's; e.g. for Cloudflare
+# (ranges at https://www.cloudflare.com/ips):
+# {
+#     servers {
+#         trusted_proxies static 173.245.48.0/20 103.21.244.0/22 …
+#         client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+#     }
+# }
+
+agent.example.com {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+    # Request log (JSON; Caddy redacts Cookie and Authorization) and a request id the service reuses (core/observe.ts).
+    # Create the file owned by the caddy user before the first reload, or the reload fails.
+    log {
+        output file /var/log/caddy/herald-access.log {
+            roll_size 50MiB
+            roll_keep 10
+            roll_keep_for 720h
+        }
+        format json
+    }
+    request_header X-Request-Id {http.request.uuid}
+    reverse_proxy 127.0.0.1:18760 {
+        flush_interval -1
+        # The service trusts X-Forwarded-For from 127.0.0.1 only: one value, the client address Caddy decided.
+        header_up X-Forwarded-For {client_ip}
+    }
+}

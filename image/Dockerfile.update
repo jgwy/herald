@@ -1,0 +1,14 @@
+# Refresh of a running worker image without rebuilding it from scratch: keeps every layer it already has (including
+# any added by hand) and only brings the harness packages (lark-cli and the like) to package-lock.json and the Debian
+# packages to their security updates.
+# Build: docker tag herald-worker:0.1.0 herald-worker:pre-<date>; docker build -t herald-worker:0.1.0 \
+#        --build-arg BASE=herald-worker:pre-<date> -f image/Dockerfile.update .   (from the repository root)
+ARG BASE=herald-worker:0.1.0
+FROM ${BASE}
+USER root
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/worker
+COPY image/package.json image/package-lock.json ./
+RUN rm -rf node_modules && npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+USER herald
+WORKDIR /workspace

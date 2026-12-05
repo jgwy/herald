@@ -1,0 +1,47 @@
+{
+  "name": "herald",
+  "version": "0.1.0",
+  "description": "Self-hosted agent harness: scheduler, broker, containerised executors (Claude Code, Codex, Antigravity), Feishu, QQ and WeChat connectors, CLI and dashboard.",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "node core/main.ts",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "fastify": "5.12.8",
+    "@fastify/cookie": "11.1.5",
+    "@fastify/static": "10.1.10",
+    "@fastify/rate-limit": "11.2.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4",
+    "zod": "4.6.7",
+    "lucide-react": "1.70.0",
+    "@larksuiteoapi/node-sdk": "1.76.0",
+    "ws": "8.22.1",
+    "@modelcontextprotocol/sdk": "1.32.2"
+  },
+  "devDependencies": {
+    "vite": "8.3.6",
+    "typescript": "7.0.2",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  },
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "author": "The Herald Authors",
+  "homepage": "https://github.com/jgwy/herald",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwy/herald.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwy/herald/issues"
+  }
+}

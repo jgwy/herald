@@ -1,0 +1,55 @@
+// Owner-write egress (opt-in, profile.network.ownerWrite): the owner's own authorised work may use any HTTP method
+// (POST/PUT/PATCH/DELETE, websockets) to public hosts, e.g. "test the speed of these API keys", "call this webhook".
+// A request from someone else that he approved himself gets it too, and so does members' work where he turned it on.
+// Guests, Q&A, overheard rounds, webhooks and agents keep the read-only proxy.
+// How it is enforced (deploy/egress/policy.py, EGRESS_MODE=owner, container herald-egress-owner at OWNER_EGRESS):
+// - such a task's container gets HTTP(S)_PROXY=http://task:<token>@OWNER_EGRESS, a fresh random token per start;
+// - the proxy accepts writes only when the token's hash is in grants.json (written here, mounted read-only into the
+//   proxy) AND the request comes from that grant's container (its name resolved on the Docker network), so a token
+//   copied into a shared folder is useless from any other container;
+// - a grant lives while its task runs (pruned every 30 s); internal/private addresses and cloud metadata stay refused,
+//   every write is logged by the proxy.
+import {createHash,randomBytes} from 'node:crypto';
+import {chmodSync,existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
+import {connect} from 'node:net';
+import {join} from 'node:path';
+import {db, event, root} from '../store.ts';
+import {profile} from '../profile.mjs';
+import {fromHook, ownerApproved, ownerSpoke} from '../access/index.ts';
+
+export const OWNER_EGRESS='172.30.77.62:8080';
+const DIR=join(root,'egress-owner'),FILE=join(DIR,'grants.json');
+type Grant={hash:string,container:string,granted:number,expires:number};
+const load=():Record<string,Grant>=>{try{return JSON.parse(readFileSync(FILE,'utf8'));}catch{return {};}};
+function save(g:Record<string,Grant>){mkdirSync(DIR,{recursive:true,mode:0o755});const tmp=FILE+'.tmp';writeFileSync(tmp,JSON.stringify(g));chmodSync(tmp,0o644);renameSync(tmp,FILE);}// explicit chmod: the service's umask (077) would leave it unreadable to the proxy (uid 10002)
+/** Who may write: the owner's own (not delegated, not overheard) authorised work, or a request someone else made that he
+ *  approved himself (e.g. a service's onboarding asked for in a group), or members'
+ *  work where he turned it on; never a guest's or a webhook's. */
+export const ownerWriteEligible=(t:any)=>!!profile.network?.ownerWrite&&t.space_id!=='guest'&&t.mode==='work'&&!!t.approved&&(ownerSpoke(t)||ownerApproved(t)||memberAsked(t));
+// Members' work where the owner turned it on (delegated, a person's own message, not an overheard round or a webhook).
+const memberAsked=(t:any)=>{let o:any={};try{o=JSON.parse(t.origin||'{}');}catch{}return o.delegated===true&&!o.implicit&&!fromHook(o)&&o.senderType!=='app';};
+// The proxy is only started when the profile switch is on (deploy/egress/run.sh); a task is never pointed at a proxy
+// that does not answer (it would lose all web access), so reachability is probed and cached for a minute.
+let probe={at:0,ok:false};
+function reachable():Promise<boolean>{
+ if(Date.now()-probe.at<60e3)return Promise.resolve(probe.ok);
+ const [host,port]=OWNER_EGRESS.split(':');
+ return new Promise(res=>{const s=connect({host,port:Number(port)});const done=(ok:boolean)=>{s.destroy();probe={at:Date.now(),ok};res(ok);};s.setTimeout(800,()=>done(false));s.once('connect',()=>done(true));s.once('error',()=>done(false));});
+}
+/** The proxy URL (with this start's credential) for an eligible task, or '' for the normal read-only proxy. */
+export async function ownerWriteProxy(t:any,container=`herald-${t.id}`){
+ if(!ownerWriteEligible(t))return '';
+ if(!await reachable()){event('egress','已开启 network.ownerWrite，但写入代理 herald-egress-owner 未运行（deploy/egress/run.sh），本任务仍用只读代理',t.space_id,t.id);return '';}
+ const token=randomBytes(24).toString('base64url'),g=prune(load());
+ g[t.id]={hash:createHash('sha256').update(token).digest('hex'),container,granted:Date.now(),expires:Date.now()+7*86400e3};save(g);
+ return `http://task:${token}@${OWNER_EGRESS}`;
+}
+// A grant is kept while its task runs (or is still starting: granted under 5 minutes ago).
+function prune(g:Record<string,Grant>){
+ for(const [id,x] of Object.entries(g)){const s:any=db.prepare('SELECT status FROM tasks WHERE id=?').get(id);
+  if(x.expires<Date.now()||!(s?.status==='running'||(Date.now()-x.granted<300e3&&['queued','scheduled'].includes(s?.status))))delete g[id];}
+ return g;
+}
+setInterval(()=>{try{if(!existsSync(FILE))return;const g=load(),n=Object.keys(g).length,p=prune(g);if(Object.keys(p).length!==n)save(p);}catch{/* Next pass. */}},30e3).unref();
+/** Told to the task (buildPrompt) only when this start really got the owner-write proxy. */
+export const ownerWriteNote=(t:any)=>ownerWriteEligible(t)&&load()[t.id]?'【网络】这是本人授权的工作：容器经出口代理可以对公网用任何 HTTP 方法（POST/PUT/PATCH/DELETE、websocket），例如测 API key、调 webhook、提交数据；内网和云元数据地址照旧不通，每个写请求都有记录。代理凭据只在本容器、本轮任务内有效，别写进文件或消息。':'';

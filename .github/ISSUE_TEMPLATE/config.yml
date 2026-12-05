@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability / 安全漏洞
+    url: https://github.com/jgwy/herald/security/advisories/new
+    about: Please report security issues privately; see SECURITY.md. 请私下报告安全问题，见 SECURITY.md。
+  - name: Documentation / 文档
+    url: https://github.com/jgwy/herald/tree/main/docs
+    about: Read the docs (docs/en, docs/zh) before asking. 提问前请先看文档。

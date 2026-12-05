@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# check — type-check core/, channels/, harnesses' harness.ts and extensions' index.ts, syntax-check every .mjs (extensions' cli.mjs too),
+# and check that components import the kernel and the dashboard only through their SDKs;
+# prints only problems (or "check: OK").
+cd "$(dirname "$0")/.." || exit 1
+# cap N: pass at most N lines and say how many were cut.
+cap() { awk -v n="${1:-60}" 'NR<=n{print} END{if(NR>n) printf "… (%d more lines cut)\n", NR-n}'; }
+[ -x node_modules/.bin/tsc ] || { echo "check: node_modules missing (pnpm install)"; exit 1; }
+out=$(node_modules/.bin/tsc --noEmit --allowImportingTsExtensions --module nodenext --moduleResolution nodenext --target es2022 --lib es2023 --skipLibCheck --types node core/main.ts $(ls core/*.ts core/*/*.ts channels/*/*.ts extensions/*/*.ts harnesses/*/harness.ts 2>/dev/null) 2>&1 | grep -E 'error TS' | grep -v TS7016)
+# Components (extensions, harnesses, channels) reach the core only through the SDK (core/sdk.ts, or core/sdk-base.ts in
+# their own processes); channels/cli is the core's own CLI server and exempt. Their web parts reach the dashboard only
+# through web/sdk.ts and never import server code; their server code never imports web/.
+comp=$(ls -d extensions harnesses channels/* 2>/dev/null | grep -v '^channels/cli$')
+lint=$(grep -rnE "from '(\.\./)+(core|channels|harnesses|extensions|prompts|mcp)/" $comp --include=*.ts --include=*.mjs 2>/dev/null | grep -vE "core/sdk(-base)?\.ts'" | sed 's/^/SDK only: /')
+lint="$lint"$'\n'"$(grep -rnE "from '(\.\./)+web/" $comp --include=*.ts --include=*.mjs 2>/dev/null | sed 's/^/server code imports web\/: /')"
+lint="$lint"$'\n'"$(grep -rnE "from '(\.\./)+(web/|core/|channels/|harnesses/|extensions/|prompts/|mcp/)" $(ls -d */*/web 2>/dev/null) --include=*.tsx --include=*.ts 2>/dev/null | grep -vE "from '(\.\./)+web/sdk'" | sed 's/^/web part: only web\/sdk: /')"
+out="$out"$'\n'"$lint"
+# The dashboard and every component's web part (loaded by glob, so listed here).
+web=$(node_modules/.bin/tsc --noEmit --jsx react-jsx --module esnext --moduleResolution bundler --target es2022 --lib es2023,dom --skipLibCheck --types vite/client web/main.tsx $(ls channels/*/web/index.tsx harnesses/*/web/index.tsx extensions/*/web/index.tsx 2>/dev/null) 2>&1 | grep -E 'error TS')
+out="$out"$'\n'"$web"
+tmp="${TMPDIR:-/tmp}/herald-mjs-check.$$"
+for f in $(ls core/*.mjs core/*/*.mjs channels/*/*.mjs mcp/*.mjs prompts/*.mjs image/*.mjs extensions/*/cli.mjs extensions/*/cli.owner.mjs harnesses/*/*.mjs 2>/dev/null); do node --check "$f" 2>&1 | head -3 | sed "s|^|$f: |"; done > "$tmp"
+out="$out"$'\n'"$(grep -v '^$' "$tmp")"; rm -f "$tmp"
+out=$(printf '%s\n' "$out" | grep -v '^$')
+[ -z "$out" ] && echo "check: OK" || { echo "$out" | cap 40; exit 1; }

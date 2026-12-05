@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d">
+<title id="t">How Herald works</title><desc id="d">Chat channels, the CLI and the web dashboard send requests to the Herald kernel on your server: scheduler, knowledge and memory, extensions and sealed credentials. The kernel starts one isolated container per task, running a harness such as Claude Code, Codex or Antigravity with no credentials and no route to the internet. Every outside action goes back through the broker, which checks permissions, asks the owner in chat for risky steps, and runs allowed actions server-side. Web reads leave only through the read-only egress proxy.</desc>
+<defs>
+<linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<linearGradient id="gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#0891b2"/></linearGradient>
+<linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="gm" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f46e5"/><stop offset=".52" stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#101828" flood-opacity=".07"/></filter>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1.5 1.5L8 5l-6.5 3.5" fill="none" stroke="#6366f1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1.5 1.5L8 5l-6.5 3.5" fill="none" stroke="#0891b2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;fill:#0b1020}
+.h{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.hl{font-size:19px;font-weight:700;letter-spacing:-.015em}
+.s{font-size:14.5px;fill:#4b5468}
+.m{font-size:14px;fill:#4b5468;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.e{font-size:13px;font-weight:600;letter-spacing:.12em;fill:#636b7e}
+.l{font-size:14px;fill:#636b7e;font-style:italic}
+.w{fill:#fff}.wm{fill:#fff;fill-opacity:.82}
+.c{font-size:14px;font-weight:500;fill:#0b1020}
+.ok{font-size:14.5px;font-weight:600;fill:#0e7490}
+.base{fill:none;stroke:#c7cbe0;stroke-width:1.6}
+.f{fill:none;stroke:#6366f1;stroke-width:1.8;stroke-linecap:round;stroke-dasharray:5 7;animation:flow 1.1s linear infinite}
+.fc{stroke:#0891b2}
+.p{animation:pulse 2.8s ease-in-out infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@keyframes pulse{0%,100%{opacity:.18}50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.f,.p{animation:none}}
+</style>
+<text x="24" y="52" class="e">PEOPLE</text>
+<text x="1012" y="52" class="e">OUTSIDE</text>
+<rect x="270" y="24" width="718" height="592" rx="22" fill="#f7f8fb" stroke="#cfd4df" stroke-width="1.2" stroke-dasharray="4 5"/>
+<text x="292" y="52" class="e">YOUR SERVER</text>
+<rect x="636" y="72" width="336" height="324" rx="18" fill="rgba(34,211,238,.06)" stroke="rgba(6,182,212,.45)" stroke-width="1.2" stroke-dasharray="4 5"/>
+<text x="656" y="100" class="e" style="fill:#0891b2">ISOLATED TASK NETWORK</text>
+<path d="M256 156H284" class="base"/>
+<path d="M256 156H284" class="f " marker-end="url(#ah)"/>
+<path d="M256 252H284" class="base"/>
+<path d="M256 252H284" class="f " marker-end="url(#ah)"/>
+<path d="M256 348H284" class="base"/>
+<path d="M256 348H284" class="f " marker-end="url(#ah)"/>
+<path d="M548 216H660" class="base"/>
+<path d="M548 216H660" class="f " marker-end="url(#ah)"/>
+<path d="M740 380V448q0 16-16 16H542" class="base"/>
+<path d="M740 380V448q0 16-16 16H542" class="f " marker-end="url(#ah)"/>
+<path d="M880 380V436" class="base"/>
+<path d="M880 380V436" class="f fc" marker-end="url(#ac)"/>
+<path d="M956 476H1008" class="base"/>
+<path d="M956 476H1008" class="f fc" marker-end="url(#ac)"/>
+<path d="M556 536H1008" class="base"/>
+<path d="M556 536H1008" class="f " marker-end="url(#ah)"/>
+<path d="M300 480H260" class="base"/>
+<path d="M300 480H260" class="f " marker-end="url(#ah)"/>
+<path d="M260 512H300" class="base"/>
+<path d="M260 512H300" class="f " marker-end="url(#ah)"/>
+<text x="604" y="204" class="l" text-anchor="middle">starts</text>
+<text x="566" y="438" class="l">every outside action</text>
+<text x="566" y="456" class="l">with its task token</text>
+<text x="892" y="418" class="l">web reads</text>
+<text x="572" y="526" class="l">allowed? run server-side, with keys</text>
+<rect x="24" y="120" width="232" height="72" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="36" y="139" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(43 146)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h12a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2H9.5L5.5 18v-3H4a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M6.5 9.75h7"/></g>
+<text x="80" y="152" class="h">Chat channels</text>
+<text x="80" y="172" class="s" letter-spacing="-.15">Feishu/Lark · QQ · WeChat</text>
+<rect x="24" y="216" width="232" height="72" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="36" y="235" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(43 242)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="16" height="13" rx="2.5"/><path d="M5.5 8l2.75 2.25L5.5 12.5M10.5 12.5h4"/></g>
+<text x="80" y="248" class="h">CLI</text>
+<text x="80" y="268" class="s" letter-spacing="-.15">any terminal</text>
+<rect x="24" y="312" width="232" height="72" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="36" y="331" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(43 338)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="15" height="14" rx="2.5"/><path d="M2.5 7.5h15M8 7.5V17"/></g>
+<text x="80" y="344" class="h">Web dashboard</text>
+<text x="80" y="364" class="s" letter-spacing="-.15">tasks &amp; approvals</text>
+<rect x="24" y="440" width="232" height="112" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="36" y="456" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(43 463)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="6.5" r="3.25"/><path d="M3.5 17.5c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5"/></g>
+<text x="80" y="478" class="h">Owner</text>
+<text x="80" y="498" class="s">approves risky steps</text>
+<rect x="80" y="512" width="138" height="26" rx="13" fill="#f0f2f7" stroke="#e1e5ee"/>
+<text x="149" y="530" class="m" text-anchor="middle">approve ab12cd</text>
+<rect x="288" y="72" width="260" height="520" rx="20" fill="#f5f6ff" stroke="url(#gb)" stroke-width="1.6"/>
+<g transform="translate(304 90) scale(.5)"><rect width="64" height="64" rx="15" fill="url(#gm)"/><rect width="64" height="64" rx="15" fill="url(#gh)"/><path d="M19 18v28M45 18v28M19 32h7" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><circle cx="35" cy="32" r="3.6" fill="#fff"/></g>
+<text x="346" y="105" class="hl">Herald kernel</text>
+<text x="346" y="124" class="s">control service</text>
+<rect x="304" y="148" width="228" height="58" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="316" y="160" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(323 167)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.75V10l2.75 1.75"/></g>
+<text x="362" y="173" class="h" style="font-size:15.5px">Scheduler</text>
+<text x="362" y="192" class="s">queues &amp; sessions</text>
+<rect x="304" y="214" width="228" height="58" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="316" y="226" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(323 233)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5c2.5-1 4.9-.9 7 .6 2.1-1.5 4.5-1.6 7-.6v11c-2.5-1-4.9-.9-7 .6-2.1-1.5-4.5-1.6-7-.6z"/><path d="M10 5.1v11"/></g>
+<text x="362" y="239" class="h" style="font-size:15.5px">Knowledge &amp; memory</text>
+<text x="362" y="258" class="s">library + episodes</text>
+<rect x="304" y="280" width="228" height="58" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="316" y="292" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(323 299)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.5v4M13 2.5v4M5 6.5h10v3a5 5 0 0 1-10 0z"/><path d="M10 14.5v3"/></g>
+<text x="362" y="305" class="h" style="font-size:15.5px">Extensions</text>
+<text x="362" y="324" class="s">tools, routes, jobs</text>
+<rect x="304" y="346" width="228" height="58" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="316" y="358" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(323 365)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="13.5" r="3.5"/><path d="M9 11l7.5-7.5M13.5 6.5l2 2M15.5 4.5l1.75 1.75"/></g>
+<text x="362" y="371" class="h" style="font-size:15.5px">Credentials</text>
+<text x="362" y="390" class="s">sealed on the host</text>
+<rect class="p" x="298" y="426" width="244" height="148" rx="20" fill="#8b5cf6" filter="url(#glow)"/>
+<rect x="304" y="432" width="232" height="136" rx="16" fill="url(#gk)"/><rect x="304" y="432" width="232" height="136" rx="16" fill="url(#gh)"/><rect x="304.5" y="432.5" width="231" height="135" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".2"/>
+<rect x="320" y="450" width="34" height="34" rx="9" fill="#fff" fill-opacity=".16"/><g transform="translate(327 457)" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l6.5 2.5v4.75c0 4-2.75 6.75-6.5 8-3.75-1.25-6.5-4-6.5-8V5z"/><path d="M7 10l2.25 2.25L13.25 8"/></g>
+<text x="366" y="474" class="hl w">Broker</text>
+<text x="320" y="510" class="h w" style="font-size:15px;font-weight:600">permissions &amp; approvals</text>
+<text x="320" y="532" class="s wm">checks every outside action</text>
+<text x="320" y="552" class="s wm">or refuses with a reason</text>
+<rect x="680" y="112" width="276" height="232" rx="14" fill="#ffffff" stroke="#e1e5ee" opacity=".5"/>
+<rect x="672" y="120" width="276" height="244" rx="14" fill="#ffffff" stroke="#e1e5ee" opacity=".8"/>
+<rect x="660" y="128" width="280" height="252" rx="14" fill="#ffffff" stroke="rgba(6,182,212,.45)" filter="url(#sh)"/>
+<rect x="676" y="144" width="34" height="34" rx="9" fill="#ecfeff"/><g transform="translate(683 151)" fill="none" stroke="#0891b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5l7 3.75v7.5L10 17.5l-7-3.75v-7.5z"/><path d="M3 6.25L10 10l7-3.75M10 10v7.5"/></g>
+<text x="722" y="166" class="h">Task container</text>
+<text x="722" y="185" class="s">one per task</text>
+<text x="676" y="216" class="e" style="font-size:12px">HARNESS</text>
+<rect x="676" y="226" width="96" height="28" rx="8" fill="#f0f2f7" stroke="#e1e5ee"/>
+<text x="724" y="245" class="c" text-anchor="middle">Claude Code</text>
+<rect x="780" y="226" width="58" height="28" rx="8" fill="#f0f2f7" stroke="#e1e5ee"/>
+<text x="809" y="245" class="c" text-anchor="middle">Codex</text>
+<rect x="846" y="226" width="92" height="28" rx="8" fill="#f0f2f7" stroke="#e1e5ee"/>
+<text x="892" y="245" class="c" text-anchor="middle">Antigravity</text>
+<text x="676" y="280" class="s">Herald MCP tools · shell</text>
+<text x="676" y="300" class="m">/workspace · /library (read)</text>
+<path d="M676 316H924" stroke="#e1e5ee"/>
+<g transform="translate(676 328) scale(0.8)" fill="none" stroke="#0e7490" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="12" height="8.5" rx="2"/><path d="M6.75 9V6.5a3.25 3.25 0 0 1 6.5 0V9"/></g>
+<text x="698" y="342" class="ok">No credentials inside</text>
+<g transform="translate(676 348) scale(0.8)" fill="none" stroke="#0e7490" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.1 3.2 4.6 3.2 7.5s-1 5.4-3.2 7.5c-2.2-2.1-3.2-4.6-3.2-7.5s1-5.4 3.2-7.5z"/></g>
+<text x="698" y="362" class="ok">No route to the internet</text>
+<rect x="788" y="444" width="168" height="64" rx="14" fill="#ffffff" stroke="rgba(6,182,212,.45)" filter="url(#sh)"/>
+<rect x="802" y="459" width="34" height="34" rx="9" fill="#ecfeff"/><g transform="translate(809 466)" fill="none" stroke="#0891b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h14l-5.5 6.5v5.5l-3 1.5v-7z"/></g>
+<text x="848" y="472" class="h" style="font-size:15px">Egress proxy</text>
+<text x="848" y="491" class="s">read-only</text>
+<rect x="1012" y="432" width="164" height="136" rx="14" fill="#ffffff" stroke="#e1e5ee" filter="url(#sh)"/>
+<rect x="1026" y="448" width="34" height="34" rx="9" fill="#eef2ff"/><g transform="translate(1033 455)" fill="none" stroke="#4f46e5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.2 2.1 3.2 4.6 3.2 7.5s-1 5.4-3.2 7.5c-2.2-2.1-3.2-4.6-3.2-7.5s1-5.4 3.2-7.5z"/></g>
+<text x="1026" y="506" class="h">Web &amp; tools</text>
+<text x="1026" y="526" class="s">sites, Git, APIs,</text>
+<text x="1026" y="545" class="s">chats, extensions</text>
+</svg>

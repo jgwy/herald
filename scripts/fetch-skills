@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Fetch the third-party skills listed in skills/manifest.json into skills/ (not kept in the repo: each
+// source has its own license). Every source is checked out at its pinned commit, sparsely, one shallow fetch per source.
+// Usage: scripts/fetch-skills [skill ...]   (no names: all of them). Directories in skills/ that the manifest
+// does not list (your own skills) are left alone; listed ones are replaced.
+import {readFileSync, existsSync, mkdtempSync, rmSync, cpSync, mkdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const manifest = JSON.parse(readFileSync(join(root, 'skills/manifest.json'), 'utf8'));
+const target = join(root, 'skills');
+
+// One list of {name, repo, commit, path}: the top-level `skills` come from `source` at `commit` (under skills/<name>).
+const all = [
+ ...(manifest.skills || []).map(name => ({name, repo: manifest.source, commit: manifest.commit, path: `skills/${name}`})),
+ ...Object.entries(manifest.sources || {}).filter(([, s]) => s.repo).map(([name, s]) => ({name, repo: s.repo, commit: s.commit, path: s.path || name, optional: !!s.optional})),
+];
+const wanted = process.argv.slice(2);
+const unknown = wanted.filter(n => !all.some(s => s.name === n));
+if (unknown.length) { console.error(`fetch-skills: not in the manifest: ${unknown.join(', ')}`); process.exit(1); }
+// Optional sources (a license that isn't open source) are fetched only when named.
+const picked = wanted.length ? all.filter(s => wanted.includes(s.name)) : all.filter(s => !s.optional);
+
+const groups = new Map();
+for (const s of picked) { const key = `${s.repo}@${s.commit}`; groups.set(key, [...(groups.get(key) || []), s]); }
+
+mkdirSync(target, {recursive: true});
+const git = (cwd, ...args) => execFileSync('git', args, {cwd, stdio: ['ignore', 'ignore', 'inherit']});
+let failed = 0;
+for (const [key, skills] of groups) {
+ const [{repo, commit}] = skills;
+ const tmp = mkdtempSync(join(tmpdir(), 'herald-skills-'));
+ try {
+  console.log(`${repo} @ ${commit.slice(0, 7)}: ${skills.map(s => s.name).join(', ')}`);
+  git(tmp, 'init', '-q');
+  git(tmp, 'remote', 'add', 'origin', repo);
+  git(tmp, 'sparse-checkout', 'set', ...skills.map(s => s.path));
+  git(tmp, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit);
+  git(tmp, 'checkout', '-q', 'FETCH_HEAD');
+  for (const s of skills) {
+   const from = join(tmp, s.path);
+   if (!existsSync(join(from, 'SKILL.md'))) { console.error(`  ${s.name}: no SKILL.md at ${s.path}`); failed++; continue; }
+   rmSync(join(target, s.name), {recursive: true, force: true});
+   cpSync(from, join(target, s.name), {recursive: true});
+  }
+ } catch (e) { console.error(`  ${key}: ${e.message.split('\n')[0]}`); failed += skills.length; }
+ finally { rmSync(tmp, {recursive: true, force: true}); }
+}
+console.log(failed ? `fetch-skills: ${failed} skill(s) failed` : `fetch-skills: ${picked.length} skill(s) in skills/`);
+process.exitCode = failed ? 1 : 0;

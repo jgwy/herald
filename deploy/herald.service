@@ -1,0 +1,32 @@
+[Unit]
+Description=Herald personal agent control service
+After=network-online.target docker.service
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/herald/app
+ExecStart=/usr/local/bin/node /opt/herald/app/core/main.ts
+# A restart stops only the service: running tasks' executors (child processes and containers) keep going and are
+# taken over by the next start (core/main.ts, deploy/restart-safe.sh).
+KillMode=process
+Environment=NODE_ENV=production
+Environment=HERALD_DATA=/srv/herald
+Environment=HERALD_KEY=/etc/herald/master.key
+Environment=TZ=UTC
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# Optional overrides (e.g. TZ=Europe/Berlin, HERALD_CONFIG=/etc/herald/profile.json); the agent's time zone itself comes from config/profile.json.
+EnvironmentFile=-/etc/herald/env
+Restart=on-failure
+RestartSec=5
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/herald /run/docker.sock /dev/shm
+NoNewPrivileges=true
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

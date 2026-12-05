@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herald — 住在团队群聊里的自托管 AI 智能体</title>
+<meta name="description" content="Herald 是开源、自托管的智能体平台：在飞书、QQ、微信群里直接@它干活；每个任务一个独立容器，容器里没有任何凭据；所有对外动作都由服务端的 broker 检查。">
+<link rel="canonical" href="https://herald.astrollect.com/zh/">
+<link rel="alternate" hreflang="en" href="https://herald.astrollect.com/">
+<link rel="alternate" hreflang="zh-CN" href="https://herald.astrollect.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://herald.astrollect.com/">
+<meta name="theme-color" content="#070a14">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Herald">
+<meta property="og:title" content="Herald — 你自己的 AI 智能体，就在团队群聊里">
+<meta property="og:description" content="开源、自托管。每个任务一个容器，每个对外动作都过 broker，高风险操作在聊天里回一句「批准」就行。">
+<meta property="og:url" content="https://herald.astrollect.com/zh/">
+<meta property="og:image" content="https://herald.astrollect.com/assets/og-zh.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Herald — 自托管 AI 智能体平台">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Herald — 你自己的 AI 智能体，就在团队群聊里">
+<meta name="twitter:description" content="开源、自托管。每个任务一个容器，每个对外动作都过 broker，高风险操作在聊天里回一句「批准」就行。">
+<meta name="twitter:image" content="https://herald.astrollect.com/assets/og-zh.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Herald","description":"自托管的智能体平台：聊天渠道、命令行和网页看板接到同一个调度器，每个任务在独立容器里由可插拔的执行器完成；服务端的 broker 检查每一个对外动作。","url":"https://herald.astrollect.com/zh/","codeRepository":"https://github.com/jgwy/herald","programmingLanguage":"TypeScript","runtimePlatform":"Node.js","license":"https://github.com/jgwy/herald/blob/main/LICENSE","version":"0.1.0","author":{"@type":"Organization","name":"The Herald Authors"},"inLanguage":"zh-CN"}
+</script>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/site.css">
+<script src="/scripts/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+
+<!-- header: partials/header.zh.html, with the landing-only site-header--dark modifier and {{alt_url}} = / -->
+<header class="site-header site-header--dark" data-header>
+  <div class="container site-header__inner">
+    <a class="brand" href="/zh/" aria-label="Herald 首页">
+      <img class="brand__mark" src="/assets/logo.svg" width="28" height="28" alt="">
+      <span class="brand__name">Herald</span>
+    </a>
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a class="nav__link" href="/zh/#features">功能</a>
+      <a class="nav__link" href="/zh/#security">安全</a>
+      <a class="nav__link" href="/zh/#extensions">扩展</a>
+      <a class="nav__link" href="/docs/zh/">文档</a>
+      <a class="nav__link" href="/zh/changelog/">更新日志</a>
+    </nav>
+    <div class="site-header__actions">
+      <a class="lang-switch" href="/" hreflang="en" lang="en" title="English version"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>English</span></a>
+      <a class="gh-link" href="https://github.com/jgwy/herald" aria-label="Herald 的 GitHub 仓库">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M9 7h6"/></svg>
+        <span class="gh-link__text">GitHub</span>
+      </a>
+      <a class="btn btn--primary btn--sm" href="/docs/zh/getting-started/">快速开始</a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="site-nav" aria-expanded="false" aria-label="菜单"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero surface-dark" aria-labelledby="hero-title">
+  <div class="hero__bg" aria-hidden="true">
+    <div class="hero__grid"></div><div class="hero__glow hero__glow--a"></div><div class="hero__glow hero__glow--b"></div><div class="hero__glow hero__glow--c"></div>
+  </div>
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      <a class="pill" href="/zh/changelog/"><span class="pill__tag">v0.1.0</span>首个公开版本 <span class="pill__arrow" aria-hidden="true">→</span></a>
+      <h1 class="hero__title" id="hero-title">你自己的 AI&#8239;智能体，<br><span class="text-gradient">就住在<wbr>团队群聊里。</span></h1>
+      <p class="hero__lead">Herald 是开源、自托管的智能体平台。同事在<strong>飞书、QQ 或<span class="nowrap">微信</span></strong>群里@它就能派活；每个任务跑在独立容器里，<strong>容器里没有任何<span class="nowrap">凭据</span></strong>；它对外做的每一件事都由服务端的 broker 把关，高风险的操作要等你回一句<strong class="nowrap">「批准」</strong>。</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary btn--lg" href="/docs/zh/getting-started/">快速开始 <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="https://github.com/jgwy/herald">在 GitHub 上查看</a>
+      </div>
+      <div class="install">
+        <code><span class="install__prompt" aria-hidden="true">$</span>git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald</code>
+        <button class="copy-btn" type="button" data-copy="git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald" aria-label="复制克隆命令" data-copied="已复制">
+          <svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+      <p class="hero__meta"><span>Linux + Docker 自托管</span><span>AGPL-3.0 开源</span><span>用你自己的执行器账号</span></p>
+    </div>
+
+    <div class="hero__visual">
+      <figure class="demo" data-demo>
+        <figcaption class="sr-only">示例：同事在群里请 Herald 干活。Herald 把请求转给主人，主人在私聊里回复「批准 7f3a2c」。任务随后在独立容器里运行，所有对外调用都经过 broker，完成后 Herald 回到群里汇报。</figcaption>
+        <div class="demo__bar" aria-hidden="true">
+          <span class="demo__dots"><i></i><i></i><i></i></span>
+          <span class="demo__title"><b>#</b>版本发布</span>
+          <span class="demo__status"><i class="live"></i>Herald 在线</span>
+        </div>
+        <ol class="demo__feed" aria-hidden="true">
+          <li class="msg" data-s="ask">
+            <span class="avatar avatar--a">林</span>
+            <div><div class="msg__meta"><b>同事</b><time>10:02</time></div>
+            <p class="msg__text"><span class="mention">@Herald</span> 把上周合并的 PR 整理成一份发布说明吧？</p></div>
+          </li>
+          <li class="msg msg--agent" data-s="reply">
+            <span class="avatar avatar--h"><img src="/assets/logo.svg" width="20" height="20" alt=""></span>
+            <div><div class="msg__meta"><b>Herald</b><span class="tag">智能体</span><time>10:02</time></div>
+            <span class="typing"><i></i><i></i><i></i></span>
+            <p class="msg__text">这是正经活儿，得先让主人批准。请求已经发过去了，批了我马上开工。</p>
+            <span class="chip chip--warn">awaiting_approval</span></div>
+          </li>
+          <li class="dm" data-s="dm">
+            <div class="dm__head"><span class="ico i-lock"></span>私聊 · 你和 Herald</div>
+            <p class="dm__msg">「同事」在 #版本发布 请求干活：“把上周合并的 PR 整理成发布说明。”回复 <kbd>批准 7f3a2c</kbd> 或 <kbd>拒绝 7f3a2c</kbd>。</p>
+            <div class="dm__reply" data-s="ok"><small>你 · 10:03</small><span>批准 7f3a2c</span></div>
+          </li>
+          <li class="run" data-s="run">
+            <div class="run__head"><span class="ico i-container"></span>任务 7f3a2c<span class="chip chip--warn">运行中</span><span class="chip chip--ok">已完成</span></div>
+            <div class="run__body">
+              <div class="run__line" data-s="l1"><b>容器</b>herald-worker · 独立网络<em class="dim">无凭据</em></div>
+              <div class="run__line" data-s="l2"><b>执行器</b>按你排的顺序第一个<em class="dim">就绪</em></div>
+              <div class="run__line" data-s="l3"><b>broker</b>git · 读取已合并 PR<em>放行</em></div>
+              <div class="run__line" data-s="l4"><b>出口</b>GET example.com/changelog<em>只读</em></div>
+              <div class="run__line" data-s="l5"><b>broker</b>git · 提交 pull request<em>已批准的活</em></div>
+            </div>
+          </li>
+          <li class="msg msg--agent" data-s="done">
+            <span class="avatar avatar--h"><img src="/assets/logo.svg" width="20" height="20" alt=""></span>
+            <div><div class="msg__meta"><b>Herald</b><span class="tag">智能体</span><time>10:06</time></div>
+            <span class="typing"><i></i><i></i><i></i></span>
+            <p class="msg__text">好了。发布说明在 pull request #128 里：14 项改动，按模块分好了组。</p></div>
+          </li>
+        </ol>
+      </figure>
+    </div>
+  </div>
+
+  <div class="container strip">
+    <p class="strip__label">接入团队已经在用的工具</p>
+    <ul class="strip__groups">
+      <li class="strip__group"><small>聊天</small><span class="badge" style="--c:#38bdf8">飞书 / Lark</span><span class="badge" style="--c:#60a5fa">QQ</span><span class="badge" style="--c:#4ade80">微信</span></li>
+      <li class="strip__group"><small>执行器</small><span class="badge" style="--c:#fb923c">Claude Code</span><span class="badge" style="--c:#e2e8f0">Codex</span><span class="badge" style="--c:#a78bfa">Antigravity</span></li>
+      <li class="strip__group"><small>运行于</small><span class="badge" style="--c:#22d3ee">Docker</span><span class="badge" style="--c:#86efac">Node.js</span><span class="badge" style="--c:#818cf8">MCP</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">为什么是 Herald</p>
+      <h2 class="h2" id="features-title">团队能直接<wbr>对话的智能体，<span class="text-brand">也是你<wbr>放得下心的平台。</span></h2>
+      <p class="lead">Herald 不是给大模型套个聊天壳。它是一个内核：谁能在哪儿做什么，由它说了算；真正干活的地方，碰不到你的要害。</p>
+    </div>
+    <div class="bento">
+      <article class="card card--wide" data-reveal>
+        <span class="ico-tile"><span class="ico i-chat"></span></span>
+        <h3>入口很多，智能体只有一个</h3>
+        <p>飞书、QQ、微信群聊，单文件命令行，还有网页看板，全部接到同一个调度器。不管请求从哪儿来，记忆一样、规矩一样。</p>
+        <div class="card__visual mini-doors" aria-hidden="true">
+          <span style="--c:#38bdf8">飞书 / Lark</span><span style="--c:#60a5fa">QQ</span><span style="--c:#4ade80">微信</span><span style="--c:#f472b6">herald 命令行</span><span style="--c:#a78bfa">看板</span>
+          <span class="to">→ 统一入站 → 调度器 → 任务</span>
+        </div>
+      </article>
+      <article class="card" data-reveal style="--d:60ms">
+        <span class="ico-tile"><span class="ico i-container"></span></span>
+        <h3>每个任务一个容器</h3>
+        <p>每个任务都有自己的执行容器，挂在内部网络上：有 shell、有文件、有工作区——就是没有凭据，也没有直通外网的路。</p>
+      </article>
+      <article class="card" data-reveal style="--d:120ms">
+        <span class="ico-tile"><span class="ico i-shield"></span></span>
+        <h3>对外动作，一律过 broker</h3>
+        <p>发消息、查知识库、动 Git、调扩展工具，都是发给服务端的 HTTP 调用，按身份、场景和授权放行或拒绝。</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="ico-tile"><span class="ico i-check"></span></span>
+        <h3>在聊天里审批</h3>
+        <p>别人派的活、合并分支、推到默认分支：你会收到一个短代码，回一句 <code class="inline">批准 ab12cd</code> 就行。一次批准，只管一件事。</p>
+      </article>
+      <article class="card" data-reveal style="--d:60ms">
+        <span class="ico-tile"><span class="ico i-layers"></span></span>
+        <h3>执行器平级，随时接替</h3>
+        <p>Claude Code、Codex、Antigravity 用同样的提示词、工具和权限跑任务。一个额度用完了，下一个带着交接记录接着干。</p>
+      </article>
+      <article class="card card--wide" data-reveal style="--d:120ms">
+        <span class="ico-tile"><span class="ico i-brain"></span></span>
+        <h3>知识与记忆，按场景隔离</h3>
+        <p>每家公司、你的私人空间、访客区，各有各的凭据、知识库、会话和工作目录。任务读过什么就带上什么来源标记，服务端据此拦住串到别的群里的内容。</p>
+        <div class="card__visual mini-scenes" aria-hidden="true">
+          <div><b>private</b>你自己的记忆</div><div><b>co-…</b>每家公司一个</div><div><b>shared</b>各公司共读</div><div><b>guest</b>命令行朋友，单独隔离</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="section section--subtle" id="how" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">工作原理</p>
+      <h2 class="h2" id="how-title">活儿交给模型，<wbr>能碰什么<wbr>由内核决定。</h2>
+      <p class="lead">宿主机上的控制服务掌管数据和规则，任务容器负责干活，两者之间只有一条受检查的通道。</p>
+    </div>
+    <figure class="arch" data-arch data-reveal>
+      <img src="/assets/architecture-zh.svg" width="1200" height="640" alt="架构图：聊天渠道、命令行和看板把请求交给控制服务，控制服务为每个任务调度一个容器。容器里执行器带着 Herald 的 MCP 工具运行；对外动作经过 broker，读网页经过只读的出口代理。" loading="lazy" decoding="async">
+      <div class="arch__fallback">
+        <div class="af-col"><div class="af-box">飞书 · QQ · 微信<small>聊天渠道</small></div><div class="af-box">herald 命令行<small>/api/cli</small></div><div class="af-box">看板<small>网页</small></div></div>
+        <span class="af-arrow" aria-hidden="true">→</span>
+        <div class="af-col"><div class="af-box af-box--core">控制服务<small>存储 · 权限 · 调度 · 知识库 · 扩展</small></div><div class="af-box af-box--core">Broker<small>每个对外动作：放行或拒绝</small></div></div>
+        <span class="af-arrow" aria-hidden="true">⇄</span>
+        <div class="af-col"><div class="af-box af-box--task">任务容器<small>执行器 · MCP 工具 · /workspace · /library（只读）</small></div><div class="af-box">出口代理<small>只读访问网页</small></div></div>
+      </div>
+    </figure>
+    <ol class="steps">
+      <li class="step" data-reveal><h3>消息进来</h3><p>来自群聊、命令行、看板，或一个带签名的 webhook。不管哪个平台，都走同一条入站流程。</p></li>
+      <li class="step" data-reveal style="--d:60ms"><h3>内核拍板</h3><p>谁在问、在哪个场景、是不是授权过的活——否则先在 <code class="inline">awaiting_approval</code> 里等着。</p></li>
+      <li class="step" data-reveal style="--d:120ms"><h3>容器开工</h3><p>第一个可用的执行器在全新容器里干活，手边是 Herald 的工具、你的技能和你的 MCP 服务。</p></li>
+      <li class="step" data-reveal style="--d:180ms"><h3>broker 把关</h3><p>每个对外动作都带着任务令牌：检查、在服务端执行、留下记录——或者带着理由被拒绝。</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section class="section surface-dark security" id="security" aria-labelledby="security-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">安全写在结构里</p>
+      <h2 class="h2" id="security-title">模型再会说，<wbr>也说不动 broker。</h2>
+      <p class="lead">要紧的规矩写成代码，不写成提示词里的一句话。容器里没有值得偷的东西，每个对外动作都在凭据所在的服务端检查。</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-sticky" data-reveal>
+        <div class="term">
+          <div class="term__bar"><span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>broker · 三次调用是怎么判的</div>
+<pre><code><span class="t-acc">POST /tool</span> <span class="t-dim">{"tool":"acme_publish","site":"docs"}</span>
+<span class="t-dim">  任务 7f3a2c · 场景 co-… · 受众 member</span>
+<span class="t-ok">✓</span> 令牌 → 任务        <span class="t-dim">运行中，当前这次尝试</span>
+<span class="t-ok">✓</span> 工具受众          <span class="t-dim">member 可以调用</span>
+<span class="t-ok">✓</span> tool.write        <span class="t-dim">已批准的活</span>
+<span class="t-ok">✓</span> 只执行一次        <span class="t-dim">没有相同调用的记录</span>
+<span class="t-warn">…</span> requireApproval   <span class="t-dim">已问主人：「批准 9e41b0」</span>
+<span class="t-ok">✓</span> 已批准            <span class="t-dim">用一次就作废</span>
+<span class="t-br">→</span> 在服务端执行      <span class="t-dim">凭据从不离开服务端</span>
+
+<span class="t-acc">POST /send</span> <span class="t-dim">  命令行访客的任务</span>
+<span class="t-no">✕</span> 访客围栏          <span class="t-dim">403 · 访客只能提问</span>
+
+<span class="t-acc">curl -X POST</span> <span class="t-dim">https://example.com/api  （容器内）</span>
+<span class="t-no">✕</span> 出口代理          <span class="t-dim">默认只读访问网页</span></code></pre>
+        </div>
+      </div>
+      <ul class="sec-items">
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-shield"></span></span>broker</h3><p>每次调用都带着任务令牌。broker 查清这个任务替谁干活、在哪个场景、读过什么、你授权过什么，然后在服务端执行，或者给出智能体看得懂的拒绝理由。</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-check"></span></span>审批</h3><p>别人派的活先停在 <code class="inline">awaiting_approval</code>。高风险操作会在私聊里发你一个六位代码。一次批准只管一个操作，用过即作废。</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-key"></span></span>预先授权，有边界</h3><p>「这类操作以后不用问我」也得写清：做什么、在哪儿、替谁、每天多少、到什么时候。删除、强推、公开、加人、装扩展、凭据，永远不能预先授权。</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-container"></span></span>空空如也的容器</h3><p>每个任务一个容器，挂在 <code class="inline">--internal</code> 的 Docker 网络上。里面没有凭据；知识库只读挂载；问答类任务连工作区也是只读的。</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-globe"></span></span>只读的出口</h3><p>通往网页的唯一出口是出口代理：GET、HEAD 和 <code class="inline">git clone</code>。内网地址段、云元数据、Herald 自己的网络一律拒绝。主人自己的写权限需要单独打开。</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-users"></span></span>访客与 webhook 的围栏</h3><p>命令行朋友和访客跑在独立网络上的访客场景里。webhook 推进来的任务不能发消息、不能写知识库、不能调扩展工具。</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-eye"></span></span>不跨场景泄露</h3><p>任务读过的资料会给它打上来源标记。只有群里每个人都有权看全部内容时，回复才发到群里；否则改为私聊发给你。</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-lock"></span></span>门锁得牢，记录留得全</h3><p>第一个管理员要凭一次性初始化令牌创建，之后是密码、TOTP 和恢复码。凭据用与数据分开存放的主密钥加密。每个请求都带请求 id 记日志——从不记密钥；<code class="inline">/health</code> 给你的监控用。</p></li>
+      </ul>
+    </div>
+    <div class="enforce" data-reveal>
+      <div>
+        <h3><span class="t-ok" aria-hidden="true">●</span> 代码强制执行</h3>
+        <ul><li>任务令牌、已停止的任务、访客与 webhook 围栏</li><li>工具受众、写操作须是已批准的活、写操作只执行一次</li><li>单项批准及其代码；预先授权的上限</li><li>回复能发到哪里；容器里没有凭据</li></ul>
+      </div>
+      <div class="soft">
+        <h3><span class="t-dim" aria-hidden="true">○</span> 只在提示词里说明</h3>
+        <ul><li>群里什么时候该说话，什么时候该安静</li><li>回答的语气和长短</li><li>把推送或引用来的外部内容当数据看</li><li>你自己的 MCP 服务里的工具——只受受众限制</li></ul>
+      </div>
+      <p class="enforce__quote"><b>我们的原则：</b>一条规矩如果要紧，就把它做成能力或 broker 检查，而不是提示词里的一句话。两栏都写在文档里，一条不藏。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXTENSIONS ================= -->
+<section class="section" id="extensions" aria-labelledby="ext-title">
+  <div class="container split">
+    <div data-reveal>
+      <p class="eyebrow">给开发者</p>
+      <h2 class="h2" id="ext-title">按需改造，<wbr>不用 fork 内核。</h2>
+      <p class="lead">一个扩展就是一个 TypeScript 目录，只通过一个 SDK 和内核打交道，所以底下的 Herald 可以照常升级。</p>
+      <ul class="checks">
+        <li><span><b>给智能体的工具</b>跑在服务端——API 密钥从不进容器。</span></li>
+        <li><span><b>HTTP 路由</b>，供看板、命令行和带签名的 webhook 使用；还有<b>看板卡片</b>、<b>命令行命令</b>、提示词钩子和后台任务。</span></li>
+        <li><span><b>写操作只记一次</b>：相同的调用直接返回存下的结果，不会跑第二遍。</span></li>
+        <li><span><b>版本范围</b>如 <code class="inline">"herald": "&gt;=0.1 &lt;1"</code> 在加载时检查。坏掉的扩展会被跳过，服务照常运行。</span></li>
+      </ul>
+      <div class="split__cta"><a class="btn btn--primary" href="/docs/zh/extensions/">阅读扩展开发指南</a><a class="link-arrow" href="/docs/zh/integrations/">接入外部服务</a></div>
+    </div>
+    <div class="split__visual" data-reveal style="--d:100ms">
+      <div class="code" data-tabs>
+        <div class="code__bar" role="tablist" aria-label="扩展示例">
+          <span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button class="tab" role="tab" id="tab-ts" aria-controls="panel-ts" aria-selected="true" type="button">index.ts</button>
+          <button class="tab" role="tab" id="tab-json" aria-controls="panel-json" aria-selected="false" tabindex="-1" type="button">extension.json</button>
+          <button class="tab" role="tab" id="tab-sh" aria-controls="panel-sh" aria-selected="false" tabindex="-1" type="button">试一下</button>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+<pre tabindex="0"><code><span class="k">import</span> {defineExtension, credential} <span class="k">from</span> <span class="s">'../../core/sdk.ts'</span>;
+
+<span class="k">const</span> <span class="f">fail</span> = (code: <span class="p">number</span>, error: <span class="p">string</span>) <span class="k">=&gt;</span>
+  Object.<span class="f">assign</span>(<span class="k">new</span> <span class="f">Error</span>(error), {statusCode: code});
+
+<span class="k">export default</span> <span class="f">defineExtension</span>({
+  name: <span class="s">'acme'</span>,
+  tools: {
+    <span class="c">// 在服务端运行；API 密钥从不进容器。</span>
+    acme_report: {
+      description: <span class="s">'按 id 读取一份 Acme 报告（标题、状态、摘要）。'</span>,
+      inputSchema: {type: <span class="s">'object'</span>, properties: {id: {type: <span class="s">'string'</span>}}, required: [<span class="s">'id'</span>]},
+      run: <span class="k">async</span> (_w, args) <span class="k">=&gt;</span> {
+        <span class="c">// broker 不会按 inputSchema 校验参数，自己校验。</span>
+        <span class="k">if</span> (!<span class="s">/^[\w-]{1,64}$/</span>.<span class="f">test</span>(args.id)) <span class="k">throw</span> <span class="f">fail</span>(<span class="n">400</span>, <span class="s">'bad id'</span>);
+        <span class="k">const</span> {baseUrl, apiKey} = <span class="f">credential</span>(<span class="s">'private'</span>, <span class="s">'acme'</span>) || {};
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${baseUrl}/reports/${args.id}`</span>, {
+          headers: {authorization: <span class="s">`Bearer ${apiKey}`</span>},
+        });
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="f">fail</span>(<span class="n">502</span>, <span class="s">`Acme answered ${res.status}`</span>);
+        <span class="k">return</span> res.<span class="f">json</span>();
+      },
+    },
+  },
+});</code></pre>
+          <p class="code__note">节选自<a href="/docs/zh/integrations/">接入外部服务</a>里的 Acme 示例，有简化。</p>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-json" aria-labelledby="tab-json" hidden>
+<pre tabindex="0"><code>{
+  <span class="p">"name"</span>: <span class="s">"acme"</span>,
+  <span class="p">"version"</span>: <span class="s">"0.1.0"</span>,
+  <span class="p">"description"</span>: <span class="s">"Reads Acme reports and receives Acme's signed webhooks."</span>,
+  <span class="p">"herald"</span>: <span class="s">"&gt;=0.1 &lt;1"</span>,
+  <span class="p">"license"</span>: <span class="s">"AGPL-3.0-only"</span>,
+  <span class="p">"cliTier"</span>: <span class="s">"friend"</span>
+}
+
+<span class="c">// name 必须与目录名一致；版本不在 "herald" 范围内时</span>
+<span class="c">// 扩展不会被加载，服务照常运行。</span></code></pre>
+          <p class="code__note">清单格式见<a href="/docs/zh/extensions/">扩展</a>第 4 节。</p>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-sh" aria-labelledby="tab-sh" hidden>
+<pre tabindex="0"><code><span class="c"># 像任务那样调用工具：带令牌进去，拿判定出来</span>
+<span class="f">curl</span> -s 127.0.0.1:18761/tools -H <span class="s">"Authorization: Bearer $TOKEN"</span>
+<span class="f">curl</span> -s -X POST 127.0.0.1:18761/tool -H <span class="s">"Authorization: Bearer $TOKEN"</span> \
+  -H <span class="s">'content-type: application/json'</span> -d <span class="s">'{"tool":"example_clock","text":"hi"}'</span>
+<span class="o"># {"greeting":"你好","text":"hi","now":"UTC 2026-12-06 09:30","space":"private"}</span>
+
+<span class="f">curl</span> -s -X POST 127.0.0.1:18761/tool -H <span class="s">"Authorization: Bearer wrong"</span> \
+  -H <span class="s">'content-type: application/json'</span> -d <span class="s">'{}'</span>
+<span class="o"># {"error":"无效执行授权"}   （401：任务令牌无效）</span></code></pre>
+          <p class="code__note">不需要 Docker 也能在本地跑，见<a href="/docs/zh/extensions/">扩展</a>第 2 节。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HARNESSES ================= -->
+<section class="section section--subtle" id="harnesses" aria-labelledby="hx-title">
+  <div class="container split split--rev">
+    <div class="split__visual" data-reveal>
+      <div class="hx" role="img" aria-label="执行器顺序：Claude Code 用量到达上限，把任务交给 Codex，Codex 正在运行；Antigravity 待命。">
+        <p class="hx__title"><span>执行器顺序</span><span>看板</span></p>
+        <div class="hx__row hx__row--muted"><span class="hx__n">1</span><span class="hx__name">Claude Code<small>用量已到上限</small></span><span class="hx__st hx__st--limit">等待额度重置</span></div>
+        <div class="hx__handover"><span class="hx__flow"></span><b>交接 → 顺序里的下一个</b>
+          <ul><li>最近的工具调用</li><li>最后说的话</li><li>外部作业</li><li>原始请求</li></ul></div>
+        <div class="hx__row hx__row--active"><span class="hx__n">2</span><span class="hx__name">Codex<small>接手任务 7f3a2c</small></span><span class="hx__st hx__st--run">运行中</span></div>
+        <div class="hx__row"><span class="hx__n">3</span><span class="hx__name">Antigravity<small>就绪</small></span><span class="hx__st hx__st--idle">待命</span></div>
+        <p class="hx__foot">同样的系统提示词、同样的工具、同样的容器、同样的权限。</p>
+      </div>
+    </div>
+    <div data-reveal style="--d:100ms">
+      <p class="eyebrow">执行器与接替</p>
+      <h2 class="h2" id="hx-title">不偏爱哪个模型，<wbr>也不怕哪个掉线。</h2>
+      <p class="lead">Claude Code、Codex、Antigravity 是平级的组件，内核不点名任何一个。顺序由你排，第一个可用的接新任务。</p>
+      <ul class="checks">
+        <li><span><b>该换就换</b>：登录过期、用量到顶、中转背后的模型服务出故障，或者某一轮被误拦。</span></li>
+        <li><span><b>是交接，不是重来</b>：下一个执行器拿到对话、最近的工具调用和每个外部作业——同一件事不会提交两次。</span></li>
+        <li><span><b>等一等，而不是失败</b>：没人能接手时，任务会在最早的额度重置后自动重试。</span></li>
+        <li><span><b>自己加一个</b>：执行器就是一个带清单的目录，外加一个小接口。</span></li>
+      </ul>
+      <div class="split__cta"><a class="link-arrow" href="/docs/zh/harnesses/">执行器与接替是怎么工作的</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHY SELF-HOSTED ================= -->
+<section class="section" id="why" aria-labelledby="why-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">为什么要自托管</p>
+      <h2 class="h2" id="why-title">能碰到团队的智能体，<wbr>规矩该由你来定。</h2>
+    </div>
+    <div class="why">
+      <article class="card" data-reveal><span class="why__k">01 · 你的服务器</span><h3>数据不出门</h3><p>SQLite 在你的数据目录里，知识库是一个 Markdown 的 git 仓库，凭据用单独存放的主密钥加密。</p></article>
+      <article class="card" data-reveal style="--d:60ms"><span class="why__k">02 · 你的账号</span><h3>执行器用你自己的</h3><p>Herald 不自带模型。它用你已有的 Claude Code、Codex 或 Antigravity 账号干活，并统计用量。</p></article>
+      <article class="card" data-reveal style="--d:120ms"><span class="why__k">03 · 你的规矩</span><h3>权限看得懂</h3><p>所有规则集中在内核的一处：谁、在哪个场景、凭哪条授权能做什么——提示词改不了任何一条。</p></article>
+      <article class="card" data-reveal style="--d:180ms"><span class="why__k">04 · 你的代码</span><h3>全部开源</h3><p>AGPL-3.0。你的人设、指南、技能和扩展都放在内核之外，升级不会动到它们。</p></article>
+    </div>
+    <div class="stats" data-reveal>
+      <div><b>3</b><span>个聊天平台，外加命令行和看板</span></div>
+      <div><b>3</b><span>个可互换的执行器，顺序由你定</span></div>
+      <div><b>1</b><span>个任务，一个容器</span></div>
+      <div><b class="text-brand">0</b><span>容器里的凭据数量</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUICKSTART ================= -->
+<section class="section section--subtle" id="quickstart" aria-labelledby="qs-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">快速开始</p>
+      <h2 class="h2" id="qs-title">从一台空的 Linux 服务器，<wbr>到第一个任务。</h2>
+      <p class="lead">这里只列三步；完整教程还包括执行镜像、网络、HTTPS 和首次登录。</p>
+    </div>
+    <ol class="qs">
+      <li class="qs__step" data-reveal>
+        <span class="qs__n">1</span><h3>克隆并配置</h3><p>在 <code class="inline">config/profile.json</code> 里填好主人、时区、语言和公网地址。</p>
+        <div class="qs__code"><pre><code>git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald
+pnpm install --frozen-lockfile
+cp config/profile.example.json config/profile.json</code></pre>
+          <button class="copy-btn" type="button" data-copy aria-label="复制第 1 步的命令" data-copied="已复制"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+      <li class="qs__step" data-reveal style="--d:60ms">
+        <span class="qs__n">2</span><h3>构建看板和镜像</h3><p>第三方技能、看板、每个任务运行用的执行镜像，以及 Git 辅助镜像。</p>
+        <div class="qs__code"><pre><code>scripts/fetch-skills
+pnpm build
+docker build -t herald-worker:0.1.0 -f image/Dockerfile .
+docker build -t herald-git:1 deploy/git</code></pre>
+          <button class="copy-btn" type="button" data-copy aria-label="复制第 2 步的命令" data-copied="已复制"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+      <li class="qs__step" data-reveal style="--d:120ms">
+        <span class="qs__n">3</span><h3>启动并认领</h3><p>输入日志里的一次性初始化令牌，创建管理员、绑定 TOTP，再接上一个执行器和一个聊天渠道。</p>
+        <div class="qs__code"><pre><code>pnpm start
+<span class="c"># 看板在 http://127.0.0.1:18760</span>
+<span class="c"># 初始化令牌：&lt;数据目录&gt;/control/setup-token</span></code></pre>
+          <button class="copy-btn" type="button" data-copy="pnpm start" aria-label="复制第 3 步的命令" data-copied="已复制"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+    </ol>
+    <div class="qs__req" data-reveal>
+      <span><b>需要：</b>Linux · Docker · Node.js 26.13+ · pnpm · git · 至少一个执行器账号</span>
+      <span>只想看看？<code class="inline">VITE_MOCK=1 pnpm exec vite</code> 用模拟数据跑起看板。</span>
+      <a class="link-arrow" href="/docs/zh/getting-started/">完整教程</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">常见问题</p>
+      <h2 class="h2" id="faq-title">有问必答，不绕弯子。</h2>
+    </div>
+    <div class="faq" data-faq data-reveal>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="true" aria-controls="faq-1" id="faq-1-q">能用在生产环境吗？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a" id="faq-1" role="region" aria-labelledby="faq-1-q"><div><p>还早。0.1.0 是首个公开版本；1.0 之前，接口、SDK 和数据库结构都可能在小版本之间变化。升级前先看更新日志，重启请用 <code class="inline">deploy/restart-safe.sh</code>，它会等未完成的写入结束。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-2" id="faq-2-q">界面是什么语言？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-2" role="region" aria-labelledby="faq-2-q"><div><p>目前看板和服务端自己的提示（报错、通知、审批消息）都是中文，字符串还没有抽出来做翻译。默认提示词是英文的；智能体用你在 <code class="inline">language</code> 里设定的语言回答，或者跟着提问的语言走。审批中英文都认：<code class="inline">批准</code>、<code class="inline">拒绝</code>，或 <code class="inline">approve</code>、<code class="inline">reject</code>。欢迎帮忙做国际化。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-3" id="faq-3-q">用的是哪个模型？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-3" role="region" aria-labelledby="faq-3-q"><div><p>你的执行器账号能用哪个，就用哪个。至少需要其中之一：Claude Code 订阅、Codex 的 API 凭据，或 Antigravity 用的 Gemini API 密钥。各角色的默认模型可以在 profile 或看板里设置。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-4" id="faq-4-q">一定要用飞书、QQ 或微信吗？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-4" role="region" aria-labelledby="faq-4-q"><div><p>起步不需要，网页看板可以单独用。0.1.0 有两点要知道：公司场景用飞书或 QQ，微信作为第二个入口挂在飞书场景上；主人自己的命令行密钥要通过飞书登录签发。其他平台可以作为新渠道接入。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-5" id="faq-5-q">我的数据会去哪儿？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-5" role="region" aria-labelledby="faq-5-q"><div><p>留在你的服务器上：数据库、知识库和加密后的凭据。任务处理的内容会发给你所选执行器背后的模型服务——这是唯一的外部方，由你来选。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-6" id="faq-6-q">智能体能上网吗？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-6" role="region" aria-labelledby="faq-6-q"><div><p>只读，经出口代理：公网站点只能 GET、HEAD，以及 <code class="inline">git clone</code>。内网地址段和云元数据一律拒绝。你可以放开指定的内网主机，也可以用 <code class="inline">network.ownerWrite</code>（默认关闭）给你自己授权的活开放对公网的写权限。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-7" id="faq-7-q">AGPL-3.0 对我意味着什么？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-7" role="region" aria-labelledby="faq-7-q"><div><p>你可以自由地使用、研究、修改和自托管 Herald。如果你运行的是改过的版本，并让别人通过网络使用它，就必须向他们提供对应的源代码。</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-8" id="faq-8-q">发现安全问题怎么报告？<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-8" role="region" aria-labelledby="faq-8-q"><div><p>请私下报告，不要发在公开 issue 里。做法见<a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">安全策略</a>。</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta__box surface-dark" data-reveal>
+      <h2 class="h2" id="cta-title">给团队一个<wbr><span class="text-gradient">真正信得过的<wbr>智能体。</span></h2>
+      <p class="lead">一个下午就能把 Herald 部署起来。数据、账号和最终决定权，都在你手里。</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary btn--lg" href="/docs/zh/getting-started/">快速开始 <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="https://github.com/jgwy/herald">在 GitHub 上加星</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- footer: same markup as partials/footer.zh.html -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a class="brand" href="/zh/" aria-label="Herald 首页"><img class="brand__mark" src="/assets/logo.svg" width="28" height="28" alt=""><span class="brand__name">Herald</span></a>
+        <p class="site-footer__tag">住在团队群聊里的自托管 AI 智能体，以 <span class="nowrap">AGPL-3.0</span> 开源。</p>
+      </div>
+      <nav class="site-footer__col" aria-labelledby="ft-product"><h2 id="ft-product">产品</h2><ul>
+        <li><a href="/zh/#features">功能</a></li><li><a href="/zh/#security">安全</a></li><li><a href="/zh/#extensions">扩展</a></li><li><a href="/zh/#quickstart">快速开始</a></li><li><a href="/zh/changelog/">更新日志</a></li></ul></nav>
+      <nav class="site-footer__col" aria-labelledby="ft-docs"><h2 id="ft-docs">文档</h2><ul>
+        <li><a href="/docs/zh/getting-started/">快速开始</a></li><li><a href="/docs/zh/concepts/">核心概念</a></li><li><a href="/docs/zh/permissions/">权限</a></li><li><a href="/docs/zh/extensions/">扩展</a></li><li><a href="/docs/zh/operations/">运维</a></li></ul></nav>
+      <nav class="site-footer__col" aria-labelledby="ft-project"><h2 id="ft-project">项目</h2><ul>
+        <li><a href="https://github.com/jgwy/herald">GitHub</a></li><li><a href="https://github.com/jgwy/herald/blob/main/LICENSE">许可证（AGPL-3.0）</a></li><li><a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">安全策略</a></li><li><a href="https://github.com/jgwy/herald/blob/main/CONTRIBUTING.zh-CN.md">参与贡献</a></li></ul></nav>
+    </div>
+    <div class="site-footer__bottom">
+      <p>© 2026 The Herald Authors · AGPL-3.0-only</p>
+      <div class="lang-pick" role="group" aria-label="语言"><a href="/" hreflang="en" lang="en">English</a><a href="/zh/" hreflang="zh-CN" lang="zh-CN" aria-current="true">中文</a></div>
+    </div>
+  </div>
+</footer>
+<p class="sr-only" aria-live="polite" data-live></p>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+ "name": "antigravity",
+ "version": "1.0.0",
+ "description": "Google Antigravity CLI（agy），任务容器里运行，Gemini API Key 经控制服务中转。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

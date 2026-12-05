@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herald — the self-hosted AI agent that lives in your team's chats</title>
+<meta name="description" content="Herald is an open-source, self-hosted agent platform. It answers in Feishu/Lark, QQ and WeChat, runs every task in its own container with no credentials inside, and checks every outside action through a server-side broker.">
+<link rel="canonical" href="https://herald.astrollect.com/">
+<link rel="alternate" hreflang="en" href="https://herald.astrollect.com/">
+<link rel="alternate" hreflang="zh-CN" href="https://herald.astrollect.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://herald.astrollect.com/">
+<meta name="theme-color" content="#070a14">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Herald">
+<meta property="og:title" content="Herald — your own AI agent, living in your team's chats">
+<meta property="og:description" content="Open-source and self-hosted. One container per task, a broker for every outside action, approvals you answer in chat.">
+<meta property="og:url" content="https://herald.astrollect.com/">
+<meta property="og:image" content="https://herald.astrollect.com/assets/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Herald — self-hosted AI agent platform">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Herald — your own AI agent, living in your team's chats">
+<meta name="twitter:description" content="Open-source and self-hosted. One container per task, a broker for every outside action, approvals you answer in chat.">
+<meta name="twitter:image" content="https://herald.astrollect.com/assets/og-en.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Herald","description":"A self-hosted agent platform: chat channels, a CLI and a web dashboard feed a scheduler that runs every task in its own container with a pluggable harness; a server-side broker checks every outside action.","url":"https://herald.astrollect.com/","codeRepository":"https://github.com/jgwy/herald","programmingLanguage":"TypeScript","runtimePlatform":"Node.js","license":"https://github.com/jgwy/herald/blob/main/LICENSE","version":"0.1.0","author":{"@type":"Organization","name":"The Herald Authors"},"inLanguage":"en"}
+</script>
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/site.css">
+<script src="/scripts/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- header: partials/header.en.html, with the landing-only site-header--dark modifier and {{alt_url}} = /zh/ -->
+<header class="site-header site-header--dark" data-header>
+  <div class="container site-header__inner">
+    <a class="brand" href="/" aria-label="Herald home">
+      <img class="brand__mark" src="/assets/logo.svg" width="28" height="28" alt="">
+      <span class="brand__name">Herald</span>
+    </a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a class="nav__link" href="/#features">Features</a>
+      <a class="nav__link" href="/#security">Security</a>
+      <a class="nav__link" href="/#extensions">Extensions</a>
+      <a class="nav__link" href="/docs/en/">Docs</a>
+      <a class="nav__link" href="/changelog/">Changelog</a>
+    </nav>
+    <div class="site-header__actions">
+      <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN" title="中文版"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>中文</span></a>
+      <a class="gh-link" href="https://github.com/jgwy/herald" aria-label="Herald on GitHub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M9 7h6"/></svg>
+        <span class="gh-link__text">GitHub</span>
+      </a>
+      <a class="btn btn--primary btn--sm" href="/docs/en/getting-started/">Get started</a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-controls="site-nav" aria-expanded="false" aria-label="Menu"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero surface-dark" aria-labelledby="hero-title">
+  <div class="hero__bg" aria-hidden="true">
+    <div class="hero__grid"></div><div class="hero__glow hero__glow--a"></div><div class="hero__glow hero__glow--b"></div><div class="hero__glow hero__glow--c"></div>
+  </div>
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      <a class="pill" href="/changelog/"><span class="pill__tag">v0.1.0</span>First public release <span class="pill__arrow" aria-hidden="true">→</span></a>
+      <h1 class="hero__title" id="hero-title">Your own AI agent, <span class="text-gradient">living in your team's chats.</span></h1>
+      <p class="hero__lead">Herald is an open-source, self-hosted agent platform. Your team asks in <strong>Feishu/Lark, QQ or WeChat</strong>; every task runs in its own container with <strong>no credentials inside</strong>, a server-side broker checks every action it takes outside, and risky steps wait until you reply <strong>“approve”</strong>.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary btn--lg" href="/docs/en/getting-started/">Get started <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="https://github.com/jgwy/herald">View on GitHub</a>
+      </div>
+      <div class="install">
+        <code><span class="install__prompt" aria-hidden="true">$</span>git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald</code>
+        <button class="copy-btn" type="button" data-copy="git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald" aria-label="Copy the clone command" data-copied="Copied">
+          <svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+          <svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
+      <p class="hero__meta"><span>Self-hosted on Linux + Docker</span><span>AGPL-3.0</span><span>Bring your own harness</span></p>
+    </div>
+
+    <div class="hero__visual">
+      <figure class="demo" data-demo>
+        <figcaption class="sr-only">Example: a teammate asks Herald in a group chat for work. Herald sends the request to the owner, who replies “approve 7f3a2c” in a private chat. The task then runs in its own container, where every outside call goes through the broker, and Herald reports back in the group.</figcaption>
+        <div class="demo__bar" aria-hidden="true">
+          <span class="demo__dots"><i></i><i></i><i></i></span>
+          <span class="demo__title"><b>#</b>release</span>
+          <span class="demo__status"><i class="live"></i>Herald online</span>
+        </div>
+        <ol class="demo__feed" aria-hidden="true">
+          <li class="msg" data-s="ask">
+            <span class="avatar avatar--a">T</span>
+            <div><div class="msg__meta"><b>Teammate</b><time>10:02</time></div>
+            <p class="msg__text"><span class="mention">@Herald</span> can you draft release notes from last week's merged PRs?</p></div>
+          </li>
+          <li class="msg msg--agent" data-s="reply">
+            <span class="avatar avatar--h"><img src="/assets/logo.svg" width="20" height="20" alt=""></span>
+            <div><div class="msg__meta"><b>Herald</b><span class="tag">AGENT</span><time>10:02</time></div>
+            <span class="typing"><i></i><i></i><i></i></span>
+            <p class="msg__text">That's work, so the owner approves it first. Request sent — I'll start as soon as it's approved.</p>
+            <span class="chip chip--warn">awaiting_approval</span></div>
+          </li>
+          <li class="dm" data-s="dm">
+            <div class="dm__head"><span class="ico i-lock"></span>Private chat · you and Herald</div>
+            <p class="dm__msg">Work request from Teammate in #release: “Draft release notes from last week's merged PRs.” Reply <kbd>approve 7f3a2c</kbd> or <kbd>reject 7f3a2c</kbd>.</p>
+            <div class="dm__reply" data-s="ok"><small>You · 10:03</small><span>approve 7f3a2c</span></div>
+          </li>
+          <li class="run" data-s="run">
+            <div class="run__head"><span class="ico i-container"></span>task 7f3a2c<span class="chip chip--warn">running</span><span class="chip chip--ok">complete</span></div>
+            <div class="run__body">
+              <div class="run__line" data-s="l1"><b>container</b>herald-worker · own network<em class="dim">no credentials</em></div>
+              <div class="run__line" data-s="l2"><b>harness</b>first in your order<em class="dim">ready</em></div>
+              <div class="run__line" data-s="l3"><b>broker</b>git · read merged PRs<em>allowed</em></div>
+              <div class="run__line" data-s="l4"><b>egress</b>GET example.com/changelog<em>read-only</em></div>
+              <div class="run__line" data-s="l5"><b>broker</b>git · open pull request<em>approved work</em></div>
+            </div>
+          </li>
+          <li class="msg msg--agent" data-s="done">
+            <span class="avatar avatar--h"><img src="/assets/logo.svg" width="20" height="20" alt=""></span>
+            <div><div class="msg__meta"><b>Herald</b><span class="tag">AGENT</span><time>10:06</time></div>
+            <span class="typing"><i></i><i></i><i></i></span>
+            <p class="msg__text">Done. The release notes are drafted in pull request #128 — 14 changes, grouped by area.</p></div>
+          </li>
+        </ol>
+      </figure>
+    </div>
+  </div>
+
+  <div class="container strip">
+    <p class="strip__label">Works with the tools your team already uses</p>
+    <ul class="strip__groups">
+      <li class="strip__group"><small>Chats</small><span class="badge" style="--c:#38bdf8">Feishu / Lark</span><span class="badge" style="--c:#60a5fa">QQ</span><span class="badge" style="--c:#4ade80">WeChat</span></li>
+      <li class="strip__group"><small>Harnesses</small><span class="badge" style="--c:#fb923c">Claude Code</span><span class="badge" style="--c:#e2e8f0">Codex</span><span class="badge" style="--c:#a78bfa">Antigravity</span></li>
+      <li class="strip__group"><small>Runs on</small><span class="badge" style="--c:#22d3ee">Docker</span><span class="badge" style="--c:#86efac">Node.js</span><span class="badge" style="--c:#818cf8">MCP</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">Why Herald</p>
+      <h2 class="h2" id="features-title">An agent your team can talk to. <span class="text-brand">A platform you can trust it on.</span></h2>
+      <p class="lead">Herald is not a chat wrapper. It is a kernel that decides who may do what, where — and runs the actual work somewhere it can't hurt you.</p>
+    </div>
+    <div class="bento">
+      <article class="card card--wide" data-reveal>
+        <span class="ico-tile"><span class="ico i-chat"></span></span>
+        <h3>Many front doors, one agent</h3>
+        <p>Group chats in Feishu/Lark, QQ and WeChat, a single-file CLI and a web dashboard all feed the same scheduler. Same memory, same rules, wherever the request comes from.</p>
+        <div class="card__visual mini-doors" aria-hidden="true">
+          <span style="--c:#38bdf8">Feishu / Lark</span><span style="--c:#60a5fa">QQ</span><span style="--c:#4ade80">WeChat</span><span style="--c:#f472b6">herald CLI</span><span style="--c:#a78bfa">Dashboard</span>
+          <span class="to">→ one inbound pipeline → scheduler → task</span>
+        </div>
+      </article>
+      <article class="card" data-reveal style="--d:60ms">
+        <span class="ico-tile"><span class="ico i-container"></span></span>
+        <h3>One container per task</h3>
+        <p>Every task gets its own worker container on an internal network: shell, files, a workspace — and no credentials, no route to the internet.</p>
+      </article>
+      <article class="card" data-reveal style="--d:120ms">
+        <span class="ico-tile"><span class="ico i-shield"></span></span>
+        <h3>A broker for every outside action</h3>
+        <p>Messages, knowledge, Git and extension tools are HTTP calls to the server, allowed or refused by identity, scene and grant.</p>
+      </article>
+      <article class="card" data-reveal>
+        <span class="ico-tile"><span class="ico i-check"></span></span>
+        <h3>Approvals in the chat</h3>
+        <p>Someone else's request, a merge, a push to the default branch: you get a short code and answer <code class="inline">approve ab12cd</code>. One answer, one operation.</p>
+      </article>
+      <article class="card" data-reveal style="--d:60ms">
+        <span class="ico-tile"><span class="ico i-layers"></span></span>
+        <h3>Harnesses as peers</h3>
+        <p>Claude Code, Codex and Antigravity run tasks with the same prompt, tools and permissions. Out of quota? The next one takes over with a hand-over.</p>
+      </article>
+      <article class="card card--wide" data-reveal style="--d:120ms">
+        <span class="ico-tile"><span class="ico i-brain"></span></span>
+        <h3>Knowledge and memory, kept per scene</h3>
+        <p>Each company, your private space and the guest area has its own credentials, knowledge library, sessions and working folder. What a task reads marks it — and the server keeps it from leaking into the wrong chat.</p>
+        <div class="card__visual mini-scenes" aria-hidden="true">
+          <div><b>private</b>your own memory</div><div><b>co-…</b>one per company</div><div><b>shared</b>read by every company</div><div><b>guest</b>CLI friends, isolated</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="section section--subtle" id="how" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">How it works</p>
+      <h2 class="h2" id="how-title">The model does the work. The kernel decides what it may touch.</h2>
+      <p class="lead">A control service on your host owns the data and the rules. Task containers do the work. Everything in between crosses one checked line.</p>
+    </div>
+    <figure class="arch" data-arch data-reveal>
+      <img src="/assets/architecture.svg" width="1200" height="640" alt="Architecture: chat channels, the CLI and the dashboard send requests to the control service, which schedules one container per task. Inside, a harness runs with Herald's MCP tools. Outside actions go through the broker; web reads go through the read-only egress proxy." loading="lazy" decoding="async">
+      <div class="arch__fallback">
+        <div class="af-col"><div class="af-box">Feishu · QQ · WeChat<small>channels</small></div><div class="af-box">herald CLI<small>/api/cli</small></div><div class="af-box">Dashboard<small>web</small></div></div>
+        <span class="af-arrow" aria-hidden="true">→</span>
+        <div class="af-col"><div class="af-box af-box--core">Control service<small>store · access rules · scheduler · knowledge · extensions</small></div><div class="af-box af-box--core">Broker<small>allow / refuse every outside action</small></div></div>
+        <span class="af-arrow" aria-hidden="true">⇄</span>
+        <div class="af-col"><div class="af-box af-box--task">Task container<small>harness · MCP tools · /workspace · /library (read-only)</small></div><div class="af-box">Egress proxy<small>read-only web</small></div></div>
+      </div>
+    </figure>
+    <ol class="steps">
+      <li class="step" data-reveal><h3>A message arrives</h3><p>From a group chat, the CLI, the dashboard or a signed webhook. One inbound pipeline, whatever the platform.</p></li>
+      <li class="step" data-reveal style="--d:60ms"><h3>The kernel decides</h3><p>Who is asking, in which scene, and whether it is authorised work — or waits in <code class="inline">awaiting_approval</code>.</p></li>
+      <li class="step" data-reveal style="--d:120ms"><h3>A container runs it</h3><p>The first available harness works in a fresh container with Herald's tools, your skills and your MCP servers.</p></li>
+      <li class="step" data-reveal style="--d:180ms"><h3>The broker checks out</h3><p>Every outside action carries the task's token and is checked, run server-side, recorded — or refused with a reason.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section class="section surface-dark security" id="security" aria-labelledby="security-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">Security by construction</p>
+      <h2 class="h2" id="security-title">The model can't talk its way past the broker.</h2>
+      <p class="lead">Rules that matter are code, not sentences in a prompt. Containers hold nothing worth stealing, and every outside action is checked where the credentials live.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-sticky" data-reveal>
+        <div class="term">
+          <div class="term__bar"><span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>broker · how three calls are decided</div>
+<pre><code><span class="t-acc">POST /tool</span> <span class="t-dim">{"tool":"acme_publish","site":"docs"}</span>
+<span class="t-dim">  task 7f3a2c · scene co-… · audience member</span>
+<span class="t-ok">✓</span> token → task       <span class="t-dim">running, current attempt</span>
+<span class="t-ok">✓</span> tool audience      <span class="t-dim">member may call it</span>
+<span class="t-ok">✓</span> tool.write         <span class="t-dim">approved work</span>
+<span class="t-ok">✓</span> once-only write    <span class="t-dim">no identical call recorded</span>
+<span class="t-warn">…</span> requireApproval    <span class="t-dim">owner asked: "approve 9e41b0"</span>
+<span class="t-ok">✓</span> approved           <span class="t-dim">used once, then spent</span>
+<span class="t-br">→</span> runs on the server <span class="t-dim">credentials never leave it</span>
+
+<span class="t-acc">POST /send</span> <span class="t-dim">  task from a CLI visitor</span>
+<span class="t-no">✕</span> guest fence        <span class="t-dim">403 · visitors may only ask</span>
+
+<span class="t-acc">curl -X POST</span> <span class="t-dim">https://example.com/api   (in container)</span>
+<span class="t-no">✕</span> egress proxy       <span class="t-dim">read-only web by default</span></code></pre>
+        </div>
+      </div>
+      <ul class="sec-items">
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-shield"></span></span>The broker</h3><p>Each call carries the task's token. The broker checks who the task works for, its scene, what it has read and what you granted, then runs the action server-side or refuses with a reason the agent can act on.</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-check"></span></span>Approvals</h3><p>Others' work waits in <code class="inline">awaiting_approval</code>. Risky operations send you a six-character code in your private chat. An approval covers one operation and is used once.</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-key"></span></span>Standing grants, with limits</h3><p>“This kind may go ahead” is bounded by what, where, for whom, per day and until when. Deletions, force pushes, making things public, adding people, extension installs and credentials are never grantable.</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-container"></span></span>Empty containers</h3><p>One container per task on an <code class="inline">--internal</code> Docker network. No credentials inside; the knowledge library is mounted read-only; Q&amp;A tasks get a read-only workspace.</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-globe"></span></span>Read-only egress</h3><p>The only way to the web is the egress proxy: GET, HEAD and <code class="inline">git clone</code>. Private ranges, cloud metadata and Herald's own network are refused. Owner write access is opt-in.</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-users"></span></span>Fences for guests and webhooks</h3><p>CLI friends and visitors run in an isolated guest scene on its own network. Tasks pushed in by webhooks can't send messages, write knowledge or call extension tools.</p></li>
+        <li class="sec-item" data-reveal><h3><span class="ico-tile"><span class="ico i-eye"></span></span>No leaks across scenes</h3><p>Material a task reads marks it with its source. A reply reaches a chat only if everyone there may see all of it — otherwise it goes to you privately.</p></li>
+        <li class="sec-item" data-reveal style="--d:60ms"><h3><span class="ico-tile"><span class="ico i-lock"></span></span>Locked front door, full trail</h3><p>A one-time setup token guards the first admin; then password, TOTP and recovery codes. Credentials are sealed with a master key kept apart from the data. Every request is logged with a request id — never a secret — and <code class="inline">/health</code> answers your monitors.</p></li>
+      </ul>
+    </div>
+    <div class="enforce" data-reveal>
+      <div>
+        <h3><span class="t-ok" aria-hidden="true">●</span> Enforced in code</h3>
+        <ul><li>Task tokens, stopped tasks, guest and webhook fences</li><li>Tool audiences, approved work for writes, once-only writes</li><li>Single approvals and their codes; grant limits</li><li>Where answers may be delivered; no credentials in containers</li></ul>
+      </div>
+      <div class="soft">
+        <h3><span class="t-dim" aria-hidden="true">○</span> Only explained in prompts</h3>
+        <ul><li>When to speak in a group, and when to stay quiet</li><li>Tone and length of answers</li><li>Treating pushed or quoted outside content as data</li><li>Tools of your own MCP servers — only their audience applies</li></ul>
+      </div>
+      <p class="enforce__quote"><b>Our rule:</b> if a rule matters, make it a capability or a broker check — not a sentence in a prompt. The docs list both columns, honestly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXTENSIONS ================= -->
+<section class="section" id="extensions" aria-labelledby="ext-title">
+  <div class="container split">
+    <div data-reveal>
+      <p class="eyebrow">For developers</p>
+      <h2 class="h2" id="ext-title">Make it yours without forking the kernel.</h2>
+      <p class="lead">An extension is a folder of TypeScript. It talks to the kernel only through one SDK, so you can upgrade Herald underneath it.</p>
+      <ul class="checks">
+        <li><span><b>Tools for the agent</b> that run on the server — API keys never enter a container.</span></li>
+        <li><span><b>HTTP routes</b> for the dashboard, the CLI and signed webhooks; <b>dashboard cards</b>, <b>CLI commands</b>, prompt hooks and background jobs.</span></li>
+        <li><span><b>Writes are recorded once</b>: an identical call returns the stored result instead of running twice.</span></li>
+        <li><span><b>Version ranges</b> like <code class="inline">"herald": "&gt;=0.1 &lt;1"</code> are checked on load. A broken extension is skipped; the service keeps running.</span></li>
+      </ul>
+      <div class="split__cta"><a class="btn btn--primary" href="/docs/en/extensions/">Read the extension guide</a><a class="link-arrow" href="/docs/en/integrations/">Connect outside services</a></div>
+    </div>
+    <div class="split__visual" data-reveal style="--d:100ms">
+      <div class="code" data-tabs>
+        <div class="code__bar" role="tablist" aria-label="Extension example">
+          <span class="demo__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button class="tab" role="tab" id="tab-ts" aria-controls="panel-ts" aria-selected="true" type="button">index.ts</button>
+          <button class="tab" role="tab" id="tab-json" aria-controls="panel-json" aria-selected="false" tabindex="-1" type="button">extension.json</button>
+          <button class="tab" role="tab" id="tab-sh" aria-controls="panel-sh" aria-selected="false" tabindex="-1" type="button">try it</button>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-ts" aria-labelledby="tab-ts">
+<pre tabindex="0"><code><span class="k">import</span> {defineExtension, credential} <span class="k">from</span> <span class="s">'../../core/sdk.ts'</span>;
+
+<span class="k">const</span> <span class="f">fail</span> = (code: <span class="p">number</span>, error: <span class="p">string</span>) <span class="k">=&gt;</span>
+  Object.<span class="f">assign</span>(<span class="k">new</span> <span class="f">Error</span>(error), {statusCode: code});
+
+<span class="k">export default</span> <span class="f">defineExtension</span>({
+  name: <span class="s">'acme'</span>,
+  tools: {
+    <span class="c">// Runs on the server; the API key never enters a container.</span>
+    acme_report: {
+      description: <span class="s">'Read an Acme report by id (title, status, summary).'</span>,
+      inputSchema: {type: <span class="s">'object'</span>, properties: {id: {type: <span class="s">'string'</span>}}, required: [<span class="s">'id'</span>]},
+      run: <span class="k">async</span> (_w, args) <span class="k">=&gt;</span> {
+        <span class="c">// The broker does not validate args against inputSchema.</span>
+        <span class="k">if</span> (!<span class="s">/^[\w-]{1,64}$/</span>.<span class="f">test</span>(args.id)) <span class="k">throw</span> <span class="f">fail</span>(<span class="n">400</span>, <span class="s">'bad id'</span>);
+        <span class="k">const</span> {baseUrl, apiKey} = <span class="f">credential</span>(<span class="s">'private'</span>, <span class="s">'acme'</span>) || {};
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${baseUrl}/reports/${args.id}`</span>, {
+          headers: {authorization: <span class="s">`Bearer ${apiKey}`</span>},
+        });
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="f">fail</span>(<span class="n">502</span>, <span class="s">`Acme answered ${res.status}`</span>);
+        <span class="k">return</span> res.<span class="f">json</span>();
+      },
+    },
+  },
+});</code></pre>
+          <p class="code__note">Simplified from the Acme example in <a href="/docs/en/integrations/">Connecting outside services</a>.</p>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-json" aria-labelledby="tab-json" hidden>
+<pre tabindex="0"><code>{
+  <span class="p">"name"</span>: <span class="s">"acme"</span>,
+  <span class="p">"version"</span>: <span class="s">"0.1.0"</span>,
+  <span class="p">"description"</span>: <span class="s">"Reads Acme reports and receives Acme's signed webhooks."</span>,
+  <span class="p">"herald"</span>: <span class="s">"&gt;=0.1 &lt;1"</span>,
+  <span class="p">"license"</span>: <span class="s">"AGPL-3.0-only"</span>,
+  <span class="p">"cliTier"</span>: <span class="s">"friend"</span>
+}
+
+<span class="c">// name must equal the folder name; outside the "herald"</span>
+<span class="c">// range the extension is not loaded, and the service runs on.</span></code></pre>
+          <p class="code__note">The manifest, from <a href="/docs/en/extensions/">Extensions</a> §4.</p>
+        </div>
+        <div class="code__panel" role="tabpanel" id="panel-sh" aria-labelledby="tab-sh" hidden>
+<pre tabindex="0"><code><span class="c"># call a tool the way a task does: token in, decision out</span>
+<span class="f">curl</span> -s 127.0.0.1:18761/tools -H <span class="s">"Authorization: Bearer $TOKEN"</span>
+<span class="f">curl</span> -s -X POST 127.0.0.1:18761/tool -H <span class="s">"Authorization: Bearer $TOKEN"</span> \
+  -H <span class="s">'content-type: application/json'</span> -d <span class="s">'{"tool":"example_clock","text":"hi"}'</span>
+<span class="o"># {"greeting":"你好","text":"hi","now":"UTC 2026-12-06 09:30","space":"private"}</span>
+
+<span class="f">curl</span> -s -X POST 127.0.0.1:18761/tool -H <span class="s">"Authorization: Bearer wrong"</span> \
+  -H <span class="s">'content-type: application/json'</span> -d <span class="s">'{}'</span>
+<span class="o"># {"error":"无效执行授权"}   (401: invalid task token)</span></code></pre>
+          <p class="code__note">Runs locally without Docker — see <a href="/docs/en/extensions/">Extensions</a> §2.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HARNESSES ================= -->
+<section class="section section--subtle" id="harnesses" aria-labelledby="hx-title">
+  <div class="container split split--rev">
+    <div class="split__visual" data-reveal>
+      <div class="hx" role="img" aria-label="Harness order: Claude Code has hit its usage limit and hands the task over to Codex, which is now running it; Antigravity is on standby.">
+        <p class="hx__title"><span>Harness order</span><span>dashboard</span></p>
+        <div class="hx__row hx__row--muted"><span class="hx__n">1</span><span class="hx__name">Claude Code<small>usage limit reached</small></span><span class="hx__st hx__st--limit">paused until reset</span></div>
+        <div class="hx__handover"><span class="hx__flow"></span><b>hand-over → next in order</b>
+          <ul><li>last tool calls</li><li>last words</li><li>outside jobs</li><li>original request</li></ul></div>
+        <div class="hx__row hx__row--active"><span class="hx__n">2</span><span class="hx__name">Codex<small>took over task 7f3a2c</small></span><span class="hx__st hx__st--run">running</span></div>
+        <div class="hx__row"><span class="hx__n">3</span><span class="hx__name">Antigravity<small>ready</small></span><span class="hx__st hx__st--idle">standby</span></div>
+        <p class="hx__foot">Same system prompt, same tools, same container, same permissions.</p>
+      </div>
+    </div>
+    <div data-reveal style="--d:100ms">
+      <p class="eyebrow">Harnesses &amp; failover</p>
+      <h2 class="h2" id="hx-title">No favourite model. No single point of failure.</h2>
+      <p class="lead">Claude Code, Codex and Antigravity are equal components — the kernel names none of them. You order them; the first available one runs new tasks.</p>
+      <ul class="checks">
+        <li><span><b>Moves on when it must</b>: an expired login, a usage limit, a failing model service behind a relay, or a turn wrongly refused.</span></li>
+        <li><span><b>Hands over, doesn't restart</b>: the next harness gets the conversation, the last tool calls and every outside job — so nothing is submitted twice.</span></li>
+        <li><span><b>Waits instead of failing</b>: if nobody can take over, the task retries when the first limit resets.</span></li>
+        <li><span><b>Add your own</b>: a harness is a folder with a manifest and a small interface.</span></li>
+      </ul>
+      <div class="split__cta"><a class="link-arrow" href="/docs/en/harnesses/">How harnesses and failover work</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHY SELF-HOSTED ================= -->
+<section class="section" id="why" aria-labelledby="why-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">Why self-hosted</p>
+      <h2 class="h2" id="why-title">An agent with access to your team should run on your terms.</h2>
+    </div>
+    <div class="why">
+      <article class="card" data-reveal><span class="why__k">01 · Your server</span><h3>Your data stays put</h3><p>SQLite in your data folder, a knowledge library that is a git repository of Markdown, credentials sealed with a master key kept apart.</p></article>
+      <article class="card" data-reveal style="--d:60ms"><span class="why__k">02 · Your accounts</span><h3>Bring your own harness</h3><p>Herald ships no model. It runs on the Claude Code, Codex or Antigravity accounts you already have, and meters their use.</p></article>
+      <article class="card" data-reveal style="--d:120ms"><span class="why__k">03 · Your rules</span><h3>Permissions you can read</h3><p>Every rule lives in one place in the kernel. Who may do what, in which scene, with which grant — and nothing a prompt can override.</p></article>
+      <article class="card" data-reveal style="--d:180ms"><span class="why__k">04 · Your code</span><h3>Open source, all of it</h3><p>AGPL-3.0. Your persona, guides, skills and extensions live outside the kernel, so upgrades don't touch them.</p></article>
+    </div>
+    <div class="stats" data-reveal>
+      <div><b>3</b><span>chat platforms, plus CLI and dashboard</span></div>
+      <div><b>3</b><span>interchangeable harnesses, in your order</span></div>
+      <div><b>1</b><span>container per task</span></div>
+      <div><b class="text-brand">0</b><span>credentials inside any container</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUICKSTART ================= -->
+<section class="section section--subtle" id="quickstart" aria-labelledby="qs-title">
+  <div class="container">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">Quickstart</p>
+      <h2 class="h2" id="qs-title">From an empty Linux server to your first task.</h2>
+      <p class="lead">Three steps here; the full walkthrough covers the worker image, networks, HTTPS and the first login.</p>
+    </div>
+    <ol class="qs">
+      <li class="qs__step" data-reveal>
+        <span class="qs__n">1</span><h3>Clone and configure</h3><p>Set the owner, time zone, language and public URL in <code class="inline">config/profile.json</code>.</p>
+        <div class="qs__code"><pre><code>git clone https://github.com/jgwy/herald.git &amp;&amp; cd herald
+pnpm install --frozen-lockfile
+cp config/profile.example.json config/profile.json</code></pre>
+          <button class="copy-btn" type="button" data-copy aria-label="Copy step 1 commands" data-copied="Copied"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+      <li class="qs__step" data-reveal style="--d:60ms">
+        <span class="qs__n">2</span><h3>Build the dashboard and images</h3><p>Third-party skills, the dashboard, the worker image every task runs in, and the Git helper.</p>
+        <div class="qs__code"><pre><code>scripts/fetch-skills
+pnpm build
+docker build -t herald-worker:0.1.0 -f image/Dockerfile .
+docker build -t herald-git:1 deploy/git</code></pre>
+          <button class="copy-btn" type="button" data-copy aria-label="Copy step 2 commands" data-copied="Copied"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+      <li class="qs__step" data-reveal style="--d:120ms">
+        <span class="qs__n">3</span><h3>Start and claim it</h3><p>Enter the one-time setup token from the log, create the admin, bind TOTP — then connect a harness and a chat.</p>
+        <div class="qs__code"><pre><code>pnpm start
+<span class="c"># dashboard on http://127.0.0.1:18760</span>
+<span class="c"># setup token: &lt;data&gt;/control/setup-token</span></code></pre>
+          <button class="copy-btn" type="button" data-copy="pnpm start" aria-label="Copy step 3 command" data-copied="Copied"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+      </li>
+    </ol>
+    <div class="qs__req" data-reveal>
+      <span><b>You need:</b> Linux · Docker · Node.js 26.13+ · pnpm · git · one harness account</span>
+      <span>Just looking? <code class="inline">VITE_MOCK=1 pnpm exec vite</code> runs the dashboard on mock data.</span>
+      <a class="link-arrow" href="/docs/en/getting-started/">Full walkthrough</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">FAQ</p>
+      <h2 class="h2" id="faq-title">Straight answers.</h2>
+    </div>
+    <div class="faq" data-faq data-reveal>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="true" aria-controls="faq-1" id="faq-1-q">Is Herald ready for production?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a" id="faq-1" role="region" aria-labelledby="faq-1-q"><div><p>It's early. 0.1.0 is the first public release; before 1.0, interfaces, the SDK and the database schema may change between minor versions. Read the changelog before upgrading — and restart with <code class="inline">deploy/restart-safe.sh</code>, which waits for unfinished writes.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-2" id="faq-2-q">Why is the dashboard in Chinese?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-2" role="region" aria-labelledby="faq-2-q"><div><p>Herald grew up with Chinese-speaking teams. For now the dashboard and the server's own messages (errors, notices, approval prompts) are in Chinese; the strings haven't been extracted for translation yet. The default prompts are English, the agent replies in the <code class="inline">language</code> you set — or the language it's addressed in — and approvals accept English replies like <code class="inline">approve</code> and <code class="inline">reject</code>. Help with translation is welcome.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-3" id="faq-3-q">Which models does it use?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-3" role="region" aria-labelledby="faq-3-q"><div><p>Whatever your harness accounts give you. You need at least one of: a Claude Code subscription, an API credential for Codex, or a Gemini API key for Antigravity. Model defaults per role can be set in the profile or on the dashboard.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-4" id="faq-4-q">Do I need Feishu/Lark, QQ or WeChat?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-4" role="region" aria-labelledby="faq-4-q"><div><p>Not to start: the web dashboard works on its own. Two things to know in 0.1.0: a company scene uses Feishu or QQ, with WeChat joining a Feishu scene as a second door; and the owner's own CLI key is issued through Feishu sign-in. Other platforms can be added as channels.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-5" id="faq-5-q">Where does my data go?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-5" role="region" aria-labelledby="faq-5-q"><div><p>It stays on your server: the database, the knowledge library and the encrypted credentials. What a task works on is sent to the model service behind the harness you chose — that's the one outside party, and you pick it.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-6" id="faq-6-q">Can the agent reach the internet?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-6" role="region" aria-labelledby="faq-6-q"><div><p>Read-only, through the egress proxy: public sites by GET and HEAD, and <code class="inline">git clone</code>. Private ranges and cloud metadata are refused. You can open intranet hosts, and give your own authorised work write access to public hosts with <code class="inline">network.ownerWrite</code> (off by default).</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-7" id="faq-7-q">What does AGPL-3.0 mean for me?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-7" role="region" aria-labelledby="faq-7-q"><div><p>You can use, study, change and self-host Herald freely. If you run a modified version and let others use it over a network, you must offer them the corresponding source code.</p></div></div></div>
+      <div class="faq__item"><h3 class="faq__q"><button class="faq__btn" type="button" aria-expanded="false" aria-controls="faq-8" id="faq-8-q">How do I report a security issue?<span class="faq__icon" aria-hidden="true"></span></button></h3>
+        <div class="faq__a is-closed" id="faq-8" role="region" aria-labelledby="faq-8-q"><div><p>Privately, please — not in public issues. The <a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">security policy</a> explains how.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta__box surface-dark" data-reveal>
+      <h2 class="h2" id="cta-title">Give your team an agent <span class="text-gradient">you can actually trust.</span></h2>
+      <p class="lead">Self-host Herald in an afternoon. Keep your data, your accounts and the final say.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--primary btn--lg" href="/docs/en/getting-started/">Get started <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="https://github.com/jgwy/herald">Star on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- footer: same markup as partials/footer.en.html -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a class="brand" href="/" aria-label="Herald home"><img class="brand__mark" src="/assets/logo.svg" width="28" height="28" alt=""><span class="brand__name">Herald</span></a>
+        <p class="site-footer__tag">The self-hosted AI agent that lives in your team's chats. Open source under <span class="nowrap">AGPL-3.0</span>.</p>
+      </div>
+      <nav class="site-footer__col" aria-labelledby="ft-product"><h2 id="ft-product">Product</h2><ul>
+        <li><a href="/#features">Features</a></li><li><a href="/#security">Security</a></li><li><a href="/#extensions">Extensions</a></li><li><a href="/#quickstart">Quickstart</a></li><li><a href="/changelog/">Changelog</a></li></ul></nav>
+      <nav class="site-footer__col" aria-labelledby="ft-docs"><h2 id="ft-docs">Docs</h2><ul>
+        <li><a href="/docs/en/getting-started/">Getting started</a></li><li><a href="/docs/en/concepts/">Concepts</a></li><li><a href="/docs/en/permissions/">Permissions</a></li><li><a href="/docs/en/extensions/">Extensions</a></li><li><a href="/docs/en/operations/">Operations</a></li></ul></nav>
+      <nav class="site-footer__col" aria-labelledby="ft-project"><h2 id="ft-project">Project</h2><ul>
+        <li><a href="https://github.com/jgwy/herald">GitHub</a></li><li><a href="https://github.com/jgwy/herald/blob/main/LICENSE">License (AGPL-3.0)</a></li><li><a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">Security policy</a></li><li><a href="https://github.com/jgwy/herald/blob/main/CONTRIBUTING.md">Contributing</a></li></ul></nav>
+    </div>
+    <div class="site-footer__bottom">
+      <p>© 2026 The Herald Authors · AGPL-3.0-only</p>
+      <div class="lang-pick" role="group" aria-label="Language"><a href="/" hreflang="en" lang="en" aria-current="true">English</a><a href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></div>
+    </div>
+  </div>
+</footer>
+<p class="sr-only" aria-live="polite" data-live></p>
+</body>
+</html>
