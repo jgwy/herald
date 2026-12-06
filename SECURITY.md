@@ -19,6 +19,8 @@ Please **do not** open a public issue, discussion or pull request for a security
 
 Report it privately through GitHub's private vulnerability reporting: open <https://github.com/jgwy/herald/security/advisories/new> (or the repository's **Security** tab → **Report a vulnerability**). This creates a private security advisory visible only to you and the maintainers.
 
+If you cannot use GitHub's private reporting, email the maintainer at <zmzhang@astrollect.com> with "Herald security" in the subject.
+
 Please include:
 
 - the affected version or commit, and how Herald was deployed (systemd, local, which harnesses and channels are enabled);
@@ -62,6 +64,8 @@ Herald 仍处于早期开发阶段。安全修复只在 `main` 上进行，并�
 **请不要**为安全问题开公开的 issue、讨论或 pull request。
 
 请通过 GitHub 的私密漏洞报告提交：打开 <https://github.com/jgwy/herald/security/advisories/new>（或仓库的 **Security** 页 → **Report a vulnerability**）。这会创建一个只有你和维护者能看到的私密安全公告。
+
+如果无法使用 GitHub 的私密报告，可以发邮件给维护者 <zmzhang@astrollect.com>，标题注明“Herald security”。
 
 请写明：
 

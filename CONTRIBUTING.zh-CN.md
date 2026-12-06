@@ -66,7 +66,7 @@ PR 必须通过 `scripts/check` 和 `pnpm test`，CI 会运行这两项。
 
 ## 贡献的许可证
 
-Herald 以 `AGPL-3.0-only` 授权。提交贡献即表示你同意以相同条款授权，并确认你有权提交这些内容。版权归各自作者所有，统称 "The Herald Authors"。不要提交从许可证与 AGPL 不兼容的来源复制的代码。
+Herald 以 `AGPL-3.0-only` 授权。提交贡献即表示你同意以相同条款授权，并确认你有权提交这些内容。版权归各自作者所有（Zhengming Zhang 与 Herald 贡献者）。不要提交从许可证与 AGPL 不兼容的来源复制的代码。
 
 ## 报告安全问题
 

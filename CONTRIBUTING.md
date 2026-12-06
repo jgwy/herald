@@ -66,7 +66,7 @@ You may add a `Signed-off-by:` line (`git commit -s`) to certify the [Developer 
 
 ## License of contributions
 
-Herald is licensed under `AGPL-3.0-only`. By submitting a contribution you agree that it is licensed under the same terms, and you confirm you have the right to submit it. Copyright stays with its authors, collectively "The Herald Authors". Do not submit code copied from sources whose license is incompatible with the AGPL.
+Herald is licensed under `AGPL-3.0-only`. By submitting a contribution you agree that it is licensed under the same terms, and you confirm you have the right to submit it. Copyright stays with its authors (Zhengming Zhang and the Herald contributors). Do not submit code copied from sources whose license is incompatible with the AGPL.
 
 ## Reporting security issues
 

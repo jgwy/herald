@@ -31,7 +31,7 @@
 <meta name="twitter:description" content="开源、自托管。每个任务一个容器，每个对外动作都过 broker，高风险操作在聊天里回一句「批准」就行。">
 <meta name="twitter:image" content="https://herald.astrollect.com/assets/og-zh.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Herald","description":"自托管的智能体平台：聊天渠道、命令行和网页看板接到同一个调度器，每个任务在独立容器里由可插拔的执行器完成；服务端的 broker 检查每一个对外动作。","url":"https://herald.astrollect.com/zh/","codeRepository":"https://github.com/jgwy/herald","programmingLanguage":"TypeScript","runtimePlatform":"Node.js","license":"https://github.com/jgwy/herald/blob/main/LICENSE","version":"0.1.0","author":{"@type":"Organization","name":"The Herald Authors"},"inLanguage":"zh-CN"}
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Herald","description":"自托管的智能体平台：聊天渠道、命令行和网页看板接到同一个调度器，每个任务在独立容器里由可插拔的执行器完成；服务端的 broker 检查每一个对外动作。","url":"https://herald.astrollect.com/zh/","codeRepository":"https://github.com/jgwy/herald","programmingLanguage":"TypeScript","runtimePlatform":"Node.js","license":"https://github.com/jgwy/herald/blob/main/LICENSE","version":"0.1.0","author":{"@type":"Person","name":"Zhengming Zhang","url":"https://montyzhang.com","email":"mailto:zmzhang@astrollect.com","affiliation":{"@type":"CollegeOrUniversity","name":"Southeast University"}},"inLanguage":"zh-CN"}
 </script>
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="/styles/tokens.css">
@@ -481,6 +481,41 @@ docker build -t herald-git:1 deploy/git</code></pre>
   </div>
 </section>
 
+<!-- ================= AUTHOR ================= -->
+<section class="section section--subtle" id="author" aria-labelledby="author-title">
+  <div class="container">
+    <div class="section-head section-head--center" data-reveal>
+      <p class="eyebrow">作者与引用</p>
+      <h2 class="h2" id="author-title">Herald 背后的人。</h2>
+    </div>
+    <div class="author">
+      <article class="card author__card" data-reveal>
+        <div class="author__id"><span class="author__mono" aria-hidden="true">ZZ</span><div><h3>Zhengming Zhang</h3><p class="author__role">创建者与维护者</p></div></div>
+        <p>Zhengming Zhang 设计并编写了 Herald：内核、检查每一个对外动作的 broker、权限模型和执行器接口。欢迎交流问题、合作与反馈。</p>
+        <dl class="author__meta">
+          <div><dt>单位</dt><dd>东南大学</dd></div>
+          <div><dt>个人主页</dt><dd><a href="https://montyzhang.com">montyzhang.com</a></dd></div>
+          <div><dt>邮箱</dt><dd><a href="mailto:zmzhang@astrollect.com">zmzhang@astrollect.com</a></dd></div>
+        </dl>
+      </article>
+      <article class="card author__cite" data-reveal style="--d:60ms">
+        <h3>引用 Herald</h3>
+        <p>如果 Herald 对你的研究或产品有帮助，欢迎引用。同一条目也写在 <a href="https://github.com/jgwy/herald/blob/main/CITATION.cff">CITATION.cff</a> 里，GitHub 仓库页的 “Cite this repository” 按钮读的就是它。</p>
+        <div class="qs__code"><pre><code>@software{zhang2026herald,
+  author  = {Zhang, Zhengming},
+  title   = {Herald: A Self-Hosted AI Agent Platform},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/jgwy/herald},
+  license = {AGPL-3.0-only}
+}</code></pre>
+          <button class="copy-btn" type="button" data-copy aria-label="复制 BibTeX" data-copied="已复制"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+        <p class="author__plain">Zhang, Z. (2026). <i>Herald: A self-hosted AI agent platform</i> (Version 0.1.0) [Computer software]. https://github.com/jgwy/herald</p>
+      </article>
+    </div>
+  </div>
+</section>
+
 <!-- ================= CTA ================= -->
 <section class="cta" aria-labelledby="cta-title">
   <div class="container">
@@ -504,16 +539,17 @@ docker build -t herald-git:1 deploy/git</code></pre>
       <div class="site-footer__brand">
         <a class="brand" href="/zh/" aria-label="Herald 首页"><img class="brand__mark" src="/assets/logo.svg" width="28" height="28" alt=""><span class="brand__name">Herald</span></a>
         <p class="site-footer__tag">住在团队群聊里的自托管 AI 智能体，以 <span class="nowrap">AGPL-3.0</span> 开源。</p>
+        <p class="site-footer__by">由 <a href="https://montyzhang.com">Zhengming Zhang</a> 创建 · 东南大学</p>
       </div>
       <nav class="site-footer__col" aria-labelledby="ft-product"><h2 id="ft-product">产品</h2><ul>
         <li><a href="/zh/#features">功能</a></li><li><a href="/zh/#security">安全</a></li><li><a href="/zh/#extensions">扩展</a></li><li><a href="/zh/#quickstart">快速开始</a></li><li><a href="/zh/changelog/">更新日志</a></li></ul></nav>
       <nav class="site-footer__col" aria-labelledby="ft-docs"><h2 id="ft-docs">文档</h2><ul>
         <li><a href="/docs/zh/getting-started/">快速开始</a></li><li><a href="/docs/zh/concepts/">核心概念</a></li><li><a href="/docs/zh/permissions/">权限</a></li><li><a href="/docs/zh/extensions/">扩展</a></li><li><a href="/docs/zh/operations/">运维</a></li></ul></nav>
       <nav class="site-footer__col" aria-labelledby="ft-project"><h2 id="ft-project">项目</h2><ul>
-        <li><a href="https://github.com/jgwy/herald">GitHub</a></li><li><a href="https://github.com/jgwy/herald/blob/main/LICENSE">许可证（AGPL-3.0）</a></li><li><a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">安全策略</a></li><li><a href="https://github.com/jgwy/herald/blob/main/CONTRIBUTING.zh-CN.md">参与贡献</a></li></ul></nav>
+        <li><a href="https://github.com/jgwy/herald">GitHub</a></li><li><a href="https://github.com/jgwy/herald/blob/main/LICENSE">许可证（AGPL-3.0）</a></li><li><a href="https://github.com/jgwy/herald/blob/main/SECURITY.md">安全策略</a></li><li><a href="https://github.com/jgwy/herald/blob/main/CONTRIBUTING.zh-CN.md">参与贡献</a></li><li><a href="/zh/#author">作者与引用</a></li></ul></nav>
     </div>
     <div class="site-footer__bottom">
-      <p>© 2026 The Herald Authors · AGPL-3.0-only</p>
+      <p>© 2026 Zhengming Zhang 与 Herald 贡献者 · AGPL-3.0-only</p>
       <div class="lang-pick" role="group" aria-label="语言"><a href="/" hreflang="en" lang="en">English</a><a href="/zh/" hreflang="zh-CN" lang="zh-CN" aria-current="true">中文</a></div>
     </div>
   </div>

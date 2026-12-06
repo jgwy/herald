@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use Herald in your research or in a product, please cite it as below."
+type: software
+title: "Herald: A Self-Hosted AI Agent Platform"
+abstract: >-
+  Herald is a self-hosted AI agent platform. Chat channels, a CLI and a web dashboard feed one scheduler that runs
+  every task in its own container with a pluggable harness (Claude Code, Codex, Antigravity); a server-side broker
+  checks every outside action, and risky steps wait for the owner's approval in chat.
+authors:
+  - given-names: Zhengming
+    family-names: Zhang
+    affiliation: Southeast University
+    email: zmzhang@astrollect.com
+    website: "https://montyzhang.com"
+version: 0.1.0
+date-released: 2026-12-06
+license: AGPL-3.0-only
+repository-code: "https://github.com/jgwy/herald"
+url: "https://herald.astrollect.com"
+keywords:
+  - AI agent
+  - agent platform
+  - self-hosted
+  - LLM
+  - sandboxing
+  - access control

@@ -81,9 +81,30 @@ Herald **0.1.0** 是第一个公开版本，仍处于早期：接口、SDK 和�
 
 请不要在公开 issue 里报告漏洞。私下报告的方式见 [SECURITY.md](SECURITY.md)。
 
+## 作者
+
+Herald 由东南大学的 **Zhengming Zhang**（[montyzhang.com](https://montyzhang.com)）创建并维护。联系方式：[zmzhang@astrollect.com](mailto:zmzhang@astrollect.com)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要先发邮件。
+
+## 引用
+
+如果 Herald 对你的研究或产品有帮助，欢迎引用。GitHub 仓库页的 **Cite this repository** 按钮（读取 [CITATION.cff](CITATION.cff)）提供同一条目的 APA 和 BibTeX 格式。
+
+```bibtex
+@software{zhang2026herald,
+  author  = {Zhang, Zhengming},
+  title   = {Herald: A Self-Hosted AI Agent Platform},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/jgwy/herald},
+  license = {AGPL-3.0-only}
+}
+```
+
+> Zhang, Z. (2026). *Herald: A self-hosted AI agent platform* (Version 0.1.0) [Computer software]. https://github.com/jgwy/herald
+
 ## 许可证
 
-Copyright (C) 2026 The Herald Authors
+Copyright (C) 2026 Zhengming Zhang and the Herald contributors
 
 Herald 是自由软件，以 [GNU Affero General Public License v3.0 only](LICENSE)（`AGPL-3.0-only`）发布。通过网络向他人提供修改后的版本时，AGPL 要求你向这些用户提供对应的源码。
 
