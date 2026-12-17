@@ -1,6 +1,7 @@
 #!/bin/bash
-# Restart Herald without interrupting work. Claude tasks survive a restart (KillMode=process, the new
-# process re-attaches to their drivers); waits only for what cannot: harnesses running in the container, outside submits in flight and the git helper. Up to 2h.
+# Restart Herald without interrupting work. Running tasks survive a restart: host drivers (KillMode=process) and the
+# detached containers of container harnesses are re-adopted by the new process (core/tasks/scheduler.ts recoverTasks).
+# Waits only for what cannot survive: outside submits in flight and the git helper. Up to 2h.
 # Refuses while any server source file fails to parse.
 # The app is this script's parent folder when run from <app>/deploy, else HERALD_APP (default /opt/herald/app);
 # the database is under HERALD_DATA (default /srv/herald, as in core/store.ts); the unit is HERALD_SERVICE (default herald).
@@ -23,7 +24,6 @@ $f: node --check failed"; }; done
 if [ -n "$(echo "$bad" | tr -d "[:space:]")" ]; then echo "NOT restarting, syntax errors:$bad"; exit 2; fi
 [ "$(systemctl show "$unit" -p KillMode --value)" = process ] || { echo "KillMode is not process: add KillMode=process to the unit (deploy/herald.service) so a restart keeps running tasks"; exit 3; }
 for i in $(seq 1 720); do
-  other=$(sqlite3 "$db" "SELECT COUNT(*) FROM tasks WHERE status='running' AND driver_pid IS NULL" 2>/dev/null || echo 1)
   # An outside write in flight (the server is waiting for the remote answer) loses its result if the server restarts
   # under it: wait for the core's recorded operations started in the last 10 minutes, and for whatever an extension
   # counts in the view busy_work (one column, a count; e.g. a job submit that isn't a tool call).
@@ -31,7 +31,7 @@ for i in $(seq 1 720); do
   if [ "$(sqlite3 "$db" "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='busy_work'" 2>/dev/null)" = 1 ]; then
     sub=$((sub + $(sqlite3 "$db" "SELECT COALESCE(SUM(n),0) FROM busy_work" 2>/dev/null || echo 1)))
   fi
-  if [ "$other" = 0 ] && [ "$sub" = 0 ] && ! docker ps --format "{{.Image}}" | grep -q "^herald-git:"; then
+  if [ "$sub" = 0 ] && ! docker ps --format "{{.Image}}" | grep -q "^herald-git:"; then
     systemctl restart "$unit"; echo "restarted $(date -Is)"; exit 0; fi
   sleep 10
 done; echo "gave up $(date -Is)"

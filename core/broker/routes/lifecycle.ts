@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {db, root, event, now, collabSettings, rotateSession} from '../../store.ts';
 import {saveCheckpoint} from '../../tasks/continuity.ts';
 import {handleFailure} from '../../harness.ts';
-import {recordEpisode} from '../../knowledge/memory.ts';
+import {recordEpisode, memoryDirFor, settleMemory} from '../../knowledge/memory.ts';
 import {longWakeSync, nudgeChamber, LONG_MS} from '../../tasks/longwake.ts';
 import {deliverOutbox} from '../../conversation/connectors.ts';
 import {sessionBase, enqueue, alreadySent, chatContext, unbackedClaims} from '../../conversation/collab.ts';
@@ -188,6 +188,14 @@ export function lifecycleRoutes(broker: FastifyInstance) {
   const fresh: any = db.prepare('SELECT * FROM tasks WHERE id=?').get(w.task_id), base = sessionBase(w.space_id, origin);
   const tainted = !ownerSeat(origin) && !ownerReleased(fresh) && !disclosable(fresh, origin);
   if (tainted && fresh.session_key) sealNotes(w.space_id, fresh.session_key);
+  try {
+   // memoryDirFor looks at the task as it started; the taint this turn picked up is in fresh.taint.
+   settleMemory(memoryDirFor({...fresh, taint: '[]'}), w.task_id, tainted);
+  } catch (e: any) {
+   console.error('[memory settle]', String(e?.message || e).slice(0, 200));
+  }
+  // A warm conversation goes on (its prefix is cached; chats.ts coldAndBig rotates a cold, big one when the next
+  // message comes); rotateTokens is the hard cap even while warm.
   if (base && (tainted || (Number(b.usage?.contextTokens) || 0) > collabSettings().rotateTokens)) {
    rotateSession(base);
    event('progress', '会话上下文已轮换：保留交接记录，下一条消息使用新上下文', w.space_id, w.task_id);

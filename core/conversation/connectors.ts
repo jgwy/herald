@@ -115,3 +115,22 @@ export function queuePrivateBrief(text:string,rich?:RichMessage){
  db.prepare('INSERT INTO outbox(id,task_id,origin,body,created,rich) VALUES(?,?,?,?,?,?)').run(randomUUID(),null,JSON.stringify({...origin,privateOnly:true}),text,now(),rich?JSON.stringify(rich):null);break;
  }
 }
+
+/** Changes the structured form of a message already sent and redraws it where the platform can (a digest card kept
+ *  current through the day). False when it can't (not sent yet, no card, platform without redraw): send a new one. */
+export async function redrawSent(outboxId: string, rich: RichMessage, body: string): Promise<boolean> {
+ const o: any = db.prepare("SELECT * FROM outbox WHERE id=? AND status='sent' AND platform_message_id IS NOT NULL").get(outboxId);
+ if (!o) return false;
+ const origin = JSON.parse(o.origin || '{}');
+ const ch = channelOf(origin.platform);
+ const c = ch && credential(origin.configSpace, ch.id);
+ if (!ch?.redraw || !c) return false;
+ db.prepare('UPDATE outbox SET rich=?,body=? WHERE id=?').run(JSON.stringify(rich), body, o.id);
+ try {
+  await ch.redraw(c, o.platform_message_id, {...o, rich: JSON.stringify(rich), body});
+  return true;
+ } catch (e: any) {
+  console.error('[redraw]', String(e?.message || e).slice(0, 200));
+  return false;
+ }
+}

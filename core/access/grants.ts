@@ -122,8 +122,8 @@ export function useGrant(task: any, key: string, summary: string, amount = 0): G
 
 const APPROVE_BY_GRANT_SQL = "UPDATE tasks SET status='queued',approved=?,updated=?,origin=json_set(origin,'$.grant',?,'$.delegated',json(?)) WHERE id=? AND status='awaiting_approval'";
 /** A work request that waits for the owner: approved at once when a grant covers `request` for its asker and place.
- *  Someone else's request becomes delegated work (daily chat work plus the grant's write:<tool>, never writing out to
- *  the internet or as the owner); the owner's own stays his. The caller starts it and tells the chat. */
+ *  Someone else's request becomes delegated work (daily chat work plus the grant's write:<tool>; writing out to the
+ *  internet only with write:web, never as the owner); the owner's own stays his. The caller starts it and tells the chat. */
 export function grantRequest(taskId: string): Grant | null {
  const task: any = db.prepare('SELECT * FROM tasks WHERE id=?').get(taskId);
  if (task?.status !== 'awaiting_approval') return null;

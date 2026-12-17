@@ -10,14 +10,30 @@ import {systemFor,sessionSystem} from '/opt/worker/prompts/index.mjs';
 import {AGENT,OWNER,TZ} from '/opt/worker/core/profile.mjs';
 import {notes} from './notes.mjs';
 import {spawn} from 'node:child_process';
-import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,mkdirSync,rmSync} from 'node:fs';
 
 let raw='';
-for await(const chunk of process.stdin)raw+=chunk;
+// The task comes as a file (detached container, core/tasks/scheduler.ts) or, from older control services, on stdin.
+if(process.env.HERALD_INPUT){
+ raw=readFileSync(process.env.HERALD_INPUT,'utf8');
+ rmSync(process.env.HERALD_INPUT,{force:true});
+}else for await(const chunk of process.stdin)raw+=chunk;
 const task=JSON.parse(raw);
+// A refused connection means the control service is restarting (a deploy): the request never arrived, so it is safe
+// to send again. Retried with backoff for up to two minutes; any other failure is reported at once.
+const BROKER_RETRY_MS=120000;
+async function brokerFetch(url,opts){
+ const until=Date.now()+BROKER_RETRY_MS;
+ for(let wait=1000;;wait=Math.min(wait*2,10000)){
+  try{return await fetch(url,opts);}catch(e){
+   if((e?.cause?.code||e?.code)!=='ECONNREFUSED'||Date.now()+wait>until)throw e;
+   await new Promise(r=>setTimeout(r,wait));
+  }
+ }
+}
 /** A control-service call: POST with a JSON body, or GET without one. */
 const call=async(path,body)=>{
- const r=await fetch(task.broker+path,{
+ const r=await brokerFetch(task.broker+path,{
   method:body?'POST':'GET',
   headers:{authorization:`Bearer ${task.token}`,...(body?{'content-type':'application/json'}:{})},
   body:body?JSON.stringify(body):undefined,

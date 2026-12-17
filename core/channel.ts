@@ -39,6 +39,10 @@ export type RichMessage = {
  more?: {title: string, lines: string[]},
  links?: {label: string, url: string}[],
  note?: string,
+ /** One line in large type under the header: the answer, the number, the decision. */
+ headline?: string,
+ /** Reply buttons: a tap sends `reply` as the reader's own message (as if typed), so the conversation goes on. */
+ buttons?: {label: string, reply: string}[],
 };
 
 /** What deliver throws when the platform answered and refused the message (bad receiver, no permission, content
@@ -64,6 +68,10 @@ export interface Channel {
  /** Sending the same outbox row again never posts it twice (Feishu: the uuid of each piece), so a send that got no answer
   *  (timeout, 5xx, rate limit) is retried a few times instead of being left for the owner to check. */
  idempotentDelivery?: boolean;
+ /** Redraw a card this bot sent from the outbox row as it is now (its rich form changed); absent: cannot. */
+ redraw?(config: any, messageId: string, o: any): Promise<void>;
+ /** Take back a message this bot sent (absent: the platform cannot, or not yet here). */
+ unsend?(config: any, messageId: string): Promise<void>;
  /** A reaction as the pick-up signal (absent: the platform has none). */
  react?(config: any, messageId: string, emoji?: string): Promise<boolean>;
  /** Without reactions: a canned answer to a greeting (no model run), or null to stay silent. */

@@ -8,7 +8,7 @@ import {event} from '../store.ts';
 import {exec,hasActiveWorkers,kick,quiescent,running,spaceInit,taskCreate} from './scheduler.ts';
 import {collabSettings,db,getSetting,now,root,rotateSession,sessionContainsTest,setSetting} from '../store.ts';
 import {available,canRunTasks,harnessOf,mainHarness} from '../harness.ts';
-import {existsSync,readdirSync,renameSync,statSync,statfsSync,unlinkSync} from 'node:fs';
+import {chmodSync,existsSync,readdirSync,renameSync,statSync,statfsSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {queuePrivateBrief} from '../conversation/connectors.ts';
 import {sweepRequests} from '../broker/desk.ts';
@@ -17,7 +17,7 @@ import {backupFiles} from './backup-files.ts';
 import {verifyLibraryBackup} from '../knowledge/kb.ts';
 import {AGENT, localTime, tzOffset} from '../profile.mjs';
 import {compactInstructions,distillPrompt,librarianPrompt} from '../../prompts/tasks.mjs';
-import {chatTag} from '../knowledge/memory.ts';
+import {chatTag, spokenResult} from '../knowledge/memory.ts';
 
 // Document saver supplied by the main process at startup (used for the morning brief and by broker tools).
 export let saveDoc:(p:any,id?:string)=>any;
@@ -36,24 +36,29 @@ const SQL_DISTILL_TASKS="SELECT id,mode,title,origin,taint,usage,result,executor
 const outputTokens=(t:any)=>{try{return JSON.parse(t.usage).total?.output_tokens||0;}catch{return 0;}};
 const taintLabels=(t:any)=>{try{return JSON.parse(t.taint||'[]');}catch{return [];}};
 
-async function distill(key:string,space:string,last:string){
+async function distill(sessionKey:string,space:string,last:string){
  if(space==='guest')return false; // friends' one-off requests: nothing to file, and their sessions stay private
  // The pass resumes the conversation to read it from the prompt cache (1-hour TTL). Past ~55 minutes the cache is gone and
  // the pass would re-write the whole context at full price: skip it.
  if(Date.now()-Date.parse(last)>DISTILL_CACHE_MS)return false;
+ // A conversation whose harness keeps its own memory (Claude Code, memory folder shared per audience) has already filed
+ // what mattered as it went; a separate pass re-read 100–400k tokens to add little (owner 12-17).
+ const ranOn=(db.prepare(SQL_LAST_EXECUTOR).get(sessionKey) as any)?.executor;
+ if(harnessOf(ranOn)?.nativeMemory&&!collabSettings().distillNative)return false;
  const state=getSetting('distilled',{});
- if(state[key]===last)return false;
+ if(state[sessionKey]===last)return false;
  if(db.prepare(SQL_DISTILL_ACTIVE).get())return true;
- state[key]=last;
+ state[sessionKey]=last;
  setSetting('distilled',state);
  // The distiller resumes the entire native session, including earlier turns outside this query's time range.
- if(sessionContainsTest(key))return false;
- const tasks=db.prepare(SQL_DISTILL_TASKS).all(key,state['@'+key]||'') as any[];
- state['@'+key]=last;
+ if(sessionContainsTest(sessionKey))return false;
+ const tasks=db.prepare(SQL_DISTILL_TASKS).all(sessionKey,state['@'+sessionKey]||'') as any[];
+ state['@'+sessionKey]=last;
  setSetting('distilled',state);
  const output=tasks.reduce((n,t)=>n+outputTokens(t),0);
  // Worth a distillation pass only when the conversation produced real content (a pass re-reads the whole context).
- const said=tasks.filter(t=>t.result&&!/^\s*\[静默\]\s*$/.test(t.result)&&String(t.result).trim().length>=40);
+ // Answers sent with send_message before a "[静默]" result count too (spokenResult).
+ const said=tasks.filter(t=>spokenResult(t).length>=40&&!/^\s*\[静默\]\s*$/.test(spokenResult(t)));
  // Kept low: with higher thresholds most conversations with real answers were never filed, and what Herald was told
  // in them was forgotten at the next session. A pass with nothing to file costs one cached read.
  const substantive=output>=3000
@@ -70,7 +75,7 @@ async function distill(key:string,space:string,last:string){
   'distill',
   {...JSON.parse(lastTask.origin),executor:harnessOf(lastTask.executor)?lastTask.executor:undefined},
   true,
-  key,
+  sessionKey,
  );
  db.prepare('UPDATE tasks SET taint=? WHERE id=?').run(JSON.stringify(labels),id);
  return true;
@@ -90,9 +95,9 @@ const SQL_LATEST_USAGE="SELECT usage,mode FROM tasks WHERE session_key=? AND usa
 const SQL_DISTILLED_AFTER="SELECT id FROM tasks WHERE session_key=? AND mode='distill' AND status='complete' AND updated>?";
 
 // A session is busy while a process runs it or it has a task still open.
-function sessionBusy(key:string){
- return [...running.values()].some((p:any)=>p.sessionKey===key)
-  ||db.prepare(SQL_SESSION_OPEN_TASK).get(key);
+function sessionBusy(sessionKey:string){
+ return [...running.values()].some((p:any)=>p.sessionKey===sessionKey)
+  ||db.prepare(SQL_SESSION_OPEN_TASK).get(sessionKey);
 }
 
 // Idle compaction: ~50 min after a session's last turn the 1h prompt cache is still warm, so /compact is cheap; short sessions are left alone.
@@ -126,11 +131,9 @@ async function idleCompaction(){
   if(ctx<st.compactMinTokens)continue;
   // Distilled after its last message: what mattered is in the library and the hand-over record, so start the next
   // message in a fresh session rather than paying for another full read of the context to summarise it.
-  if(db.prepare(SQL_DISTILLED_AFTER).get(r.key,r.last)){
-   rotateSession(String(r.key).replace(/-g\d+$/,''));
-   event('progress',`会话已整理进知识库，下一条消息使用新上下文（省去约 ${Math.round(ctx/1000)}k token 的压缩）`,r.space);
-   continue;
-  }
+  // Distilled after its last message: no compaction; the conversation itself is kept (owner 12-17: no fresh session
+  // while the cache is warm). A later message rotates only if the cache has gone cold and the context is large.
+  if(db.prepare(SQL_DISTILLED_AFTER).get(r.key,r.last))continue;
   const p:any=h.compact({
    sessionKey:r.key,
    space:r.space,
@@ -216,6 +219,30 @@ async function maintenancePass(){
   await quiescent(()=>snapshot('daily-'+day));
   setSetting('lastSnapshot',day);
  }
+ // The owner's standing rules (at most 120) are tidied once a day by the model: near-duplicates merged, rules that
+ // a later one replaced or whose date has passed removed (owner 12-17: "herald每天自动合并相似、清理过时规则").
+ if(time>='05:00'&&getSetting('lastRuleTidy')!==day){
+  setSetting('lastRuleTidy',day);
+  await tidyRules().catch(e=>event('error','长期规则整理失败：'+String(e?.message).slice(0,200)));
+ }
+ // After the night's snapshot: scratch of sessions idle for two weeks.
+ if(time>='04:00'&&getSetting('lastSessionSweep')!==day){
+  setSetting('lastSessionSweep',day);
+  await sweepSessionScratch().catch(e=>event('error','会话临时文件清理失败：'+String(e?.message).slice(0,200)));
+ }
+}
+
+const RULES_TIDY_MIN=10;
+async function tidyRules(){
+ const rules=getSetting('ownerRules',[])||[];
+ if(rules.length<RULES_TIDY_MIN||!available(mainHarness()))return;
+ const prompt=[`整理${'本人'}的长期规则（现有 ${rules.length} 条，上限 120）。用 owner_config action=list 看全部规则，然后：`,
+  '1) 意思相同或相近、范围相同的合并成一条：rule_add 合并后的新规则，replaces 填被合并的规则编号（范围自动沿用，旧的同时删掉；保留最新的说法和日期）；',
+  '2) 已被后来的规则取代、或明确写了已过期日期的，rule_remove；',
+  '3) 拿不准的不动，不改变任何规则的意思，不新增原来没有的要求。',
+  '不要发任何消息。最后只回一句：合并了几条、删了几条；没有要改的回「[静默]」。'].join('\n');
+ await taskCreate('private','整理长期规则',prompt,'work',{platform:'dashboard',background:true,internal:'rule-tidy'},true);
+ kick();
 }
 
 // The brief as a card: counts first, then what needs him (stuck, failed, waiting for approval), the rest folded away.
@@ -249,9 +276,12 @@ function briefCard(day:string,work:any[],granted:string){
 // his standing grants.
 function dailyBrief(day:string){
  const since=new Date(Date.parse(day+'T00:00:00Z')-tzOffset()*60e3).toISOString();
- const tasks:any[]=db.prepare('SELECT title,status,result,error,space_id,origin,mode FROM tasks WHERE updated>=? ORDER BY updated').all(since) as any[];
+ const tasks:any[]=db.prepare('SELECT title,status,result,error,space_id,origin,mode,executor FROM tasks WHERE updated>=? ORDER BY updated').all(since) as any[];
  const work=tasks
   .filter(t=>!JSON.parse(t.origin||'{}').test)
+  // Commands run directly for CLI users (executor 'direct', e.g. an extension's job submits) are no agent work: an
+  // extension reports them its own way (12-16: 104 of 346 lines). Friends' agent requests stay.
+  .filter(t=>t.executor!=='direct'||['blocked','awaiting_approval'].includes(t.status))
   .filter(t=>JSON.parse(t.origin||'{}').platform==='dashboard'||['blocked','awaiting_approval'].includes(t.status)||t.mode==='work');
  const lines=work.map(t=>`- ${t.title}（${t.status}）${t.error?`：${t.error.slice(0,120)}`:''}`);
  // What his standing grants let through, one line, so nothing they allowed goes unseen.
@@ -269,12 +299,87 @@ function dailyBrief(day:string){
 // fail every task. Prune first, check room, write atomically.
 const KEEP_ARCHIVES=2;
 // Database copies (.sqlite) are kept for this many snapshots.
-const KEEP_DB_COPIES=30;
+const KEEP_DB_COPIES=7;   // 30 until 12-07, 14 until 12-17 (owner: 快照减到 7 份; the database is past 500 MB)
 // Rebuildable per-session clutter (venvs, package caches, browsers) is most of the bulk and never needed back.
-const ARCHIVE_EXCLUDES=['.cache','node_modules','site-packages','__pycache__','.uvcache','uvcache','ms-playwright'];
+const ARCHIVE_EXCLUDES=['.cache','node_modules','site-packages','__pycache__','.uvcache','uvcache','.uvc','ms-playwright'];
+// Of a session folder only its memory goes in: the small files at its top (notes, context, continuity, index, session
+// state) and the record folders below. Everything else there is scratch a task made (home, work trees, clones,
+// downloads, builds) under names nobody can list in advance. Owner 12-07: with them the archive was 34 GB, two no
+// longer fit on the disk and it had been skipped every night since 11-25.
+const SESSION_KEEP_DIRS=new Set(['trace','harness','codex']);
+const SESSION_FILE_MAX=50*1024*1024;
+function sessionMemory(dir:string,rel:string):string[]{
+ const out:string[]=[];
+ for(const e of readdirSync(dir,{withFileTypes:true})){
+  const p=join(dir,e.name);
+  if(e.isDirectory()&&SESSION_KEEP_DIRS.has(e.name))out.push(rel+'/'+e.name);
+  else if(e.isFile()&&statSync(p).size<=SESSION_FILE_MAX)out.push(rel+'/'+e.name);
+ }
+ return out;
+}
+// Owner 12-07/12-10: sessions' scratch (home, work trees, clones, builds, downloads) filled the disk and no longer goes
+// into the archive; once a session has been idle for SESSION_IDLE_DAYS it is deleted, its memory (sessionMemory) kept.
+// Idle: its last task (by session key, branches included) last changed that long ago and none of them is still
+// waiting, running or asleep until a wake. A folder no task names counts by the time of its own top-level files.
+const SESSION_IDLE_DAYS=14;
+// Low priority for the deletes; ionice is Linux's (util-linux), elsewhere nice alone.
+const LOW_IO=existsSync('/usr/bin/ionice')?['-n','15','ionice','-c3']:['-n','15'];
+const LIVE_STATUSES="('queued','running','scheduled','awaiting_approval','paused')";
+const SESSION_LAST_SQL=`SELECT MAX(updated) last, SUM(status IN ${LIVE_STATUSES}) live FROM tasks WHERE space_id=? AND (session_key=? OR session_key LIKE ?)`;
+function sessionScratch(dir:string):string[]{
+ const keep=new Set(sessionMemory(dir,'.').map(p=>p.slice(2)));
+ return readdirSync(dir).filter(n=>!keep.has(n)).map(n=>join(dir,n));
+}
+function folderTime(dir:string){
+ let t=statSync(dir).mtimeMs;
+ for(const n of readdirSync(dir)){try{t=Math.max(t,statSync(join(dir,n)).mtimeMs);}catch{}}
+ return t;
+}
+export async function sweepSessionScratch(){
+ const cutoff=Date.now()-SESSION_IDLE_DAYS*864e5;
+ const before=freeBytes().free;
+ let cleaned=0;
+ for(const space of readdirSync(join(root,'spaces'),{withFileTypes:true})){
+  const sessions=join(root,'spaces',space.name,'sessions');
+  if(!space.isDirectory()||!existsSync(sessions))continue;
+  for(const s of readdirSync(sessions,{withFileTypes:true})){
+   if(!s.isDirectory())continue;
+   const dir=join(sessions,s.name);
+   const row:any=db.prepare(SESSION_LAST_SQL).get(space.name,s.name,s.name+'~%');
+   if(row?.live)continue;
+   const last=row?.last?Date.parse(row.last):folderTime(dir);
+   if(last>cutoff)continue;
+   const scratch=sessionScratch(dir);
+   if(!scratch.length)continue;
+   await exec('nice',[...LOW_IO,'rm','-rf','--',...scratch],{maxBuffer:1024*1024});
+   cleaned++;
+  }
+ }
+ if(cleaned)event('system',`已清理 ${cleaned} 个闲置 ${SESSION_IDLE_DAYS} 天以上的会话里的临时文件（会话记忆保留），腾出约 ${((freeBytes().free-before)/1e9).toFixed(1)} GB`);
+ return cleaned;
+}
+
+// The archive's entries: `spaces` is opened up so that sessions contribute only their memory; the rest as given.
+function archiveEntries(paths:string[]):string[]{
+ const out:string[]=[];
+ for(const path of paths){
+  if(path!=='spaces'){out.push(path);continue;}
+  for(const space of readdirSync(join(root,'spaces'),{withFileTypes:true})){
+   if(!space.isDirectory())continue;
+   for(const e of readdirSync(join(root,'spaces',space.name),{withFileTypes:true})){
+    const rel=`spaces/${space.name}/${e.name}`;
+    if(e.name!=='sessions'||!e.isDirectory()){out.push(rel);continue;}
+    for(const s of readdirSync(join(root,rel),{withFileTypes:true})){
+     if(s.isDirectory())out.push(...sessionMemory(join(root,rel,s.name),`${rel}/${s.name}`));
+    }
+   }
+  }
+ }
+ return out;
+}
 const freeBytes=()=>{const s=statfsSync(root);return {free:s.bavail*s.bsize,total:s.blocks*s.bsize};};
 
-// Database copies are small and kept for 30 days; file archives only for the latest KEEP_ARCHIVES (pruned before the new one is written).
+// Database copies are kept for two weeks; file archives only for the latest KEEP_ARCHIVES (pruned before the new one is written).
 function pruneSnapshots(dir:string,name:string){
  const files=readdirSync(dir).filter(f=>f.endsWith('.sqlite')).sort().reverse();
  for(const f of files.slice(KEEP_DB_COPIES)){
@@ -308,16 +413,19 @@ export async function snapshot(label=now().replace(/[:.]/g,'-')){
   event('error',msg);
   return {ok:false,error:msg};
  }
- const out=join(dir,name+'.tar.gz'),tmp=out+'.partial';
+ const out=join(dir,name+'.tar.gz'),tmp=out+'.partial',list=out+'.list';
  // pigz -p 2 keeps the .tar.gz format but finishes in a fraction of gzip's single-core half hour; nice/ionice keep the
  // service and tasks responsive meanwhile (otherwise it loads CPU and disk for a long stretch every night).
  try{
   const excludes=ARCHIVE_EXCLUDES.map(x=>'--exclude=spaces/*/'+x);
-  await exec('nice',['-n','15','ionice','-c3','tar','--use-compress-program=pigz -p 2','-cf',tmp,...excludes,'-C',root,...backupFiles(root,dataDirs())],{maxBuffer:1024*1024});
+  writeFileSync(list,archiveEntries(backupFiles(root,dataDirs())).join('\0'),{mode:0o600});
+  await exec('nice',['-n','15','ionice','-c3','tar','--use-compress-program=pigz -p 2','-cf',tmp,...excludes,'-C',root,'--null','-T',list],{maxBuffer:1024*1024});
   verifyLibrary();
+  chmodSync(tmp,0o600);
   renameSync(tmp,out);
  }
  catch(e){if(existsSync(tmp))unlinkSync(tmp);throw e;}
+ finally{if(existsSync(list))unlinkSync(list);}
  event('backup','空间资料与控制数据库一致性快照已完成');
  return {ok:true};
 }

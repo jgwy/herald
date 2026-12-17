@@ -31,7 +31,9 @@ cp config/profile.example.json config/profile.json   # 然后按下面的说明�
 | `network.intranetHosts` | `[]` | 只能从公司内网访问的域名，如 `["corp.example.com"]`；每项匹配该域名及其子域名。这些主机即使解析到内网地址也允许访问，并经 `intranetProxy` 出去。 |
 | `network.intranetProxy` | 空 | 通往公司内网的 HTTP 代理（例如跑着 VPN 客户端的容器），如 `http://10.0.0.5:8888`。留空则不走内网代理。 |
 | `network.companyHosts` | `[]` | 公司域名（同样按域名及子域名匹配）：即使解析到内网地址也允许访问，服务端工具的写入代理可以写，但**直连**、不经内网代理（公开的公司站点这样更快）。 |
-| `network.vpnName` / `network.vpnContainer` | 空 | 内网 VPN 的叫法和容器名，用于启动后内网不通时的提醒（如「公司内网不通…请检查 herald-vpn 容器是否已连接」）。 |
+| `network.vpnName` / `network.vpnContainer` | 空 | 内网 VPN 的叫法和容器名，用于内网不通时的提醒（如「公司内网不通…请检查 herald-vpn 容器是否已连接」）。 |
+| `network.intranetCheckMinutes` | `15` | 内网探测间隔（分钟）。 |
+| `network.intranetRepair` | 空 | 探测失败时先运行一次的修复命令（argv 数组，主机上运行）。 |
 | `owner.aliases` | `[]` | 主人的其他叫法（拼音、缩写等）。和智能体名、`owner.name`、`owner.nickname` 一起作为群里的旁听关键词（看板协作设置里保存的值优先）。 |
 | `github.orgTokenFile` | 空 | 组织令牌在 `<数据目录>/secrets/` 下的旧文件名；默认 `github-token-org`，那个文件不存在时才用这里的。 |
 | `gitlab.scene` | 空 | GitLab 所属的公司场景 id：这个场景的连接页总会显示 GitLab 卡片。 |

@@ -84,6 +84,8 @@ server.setRequestHandler(CallToolRequestSchema,async request=>{try{const args=re
  if(name==='recall')return text(await call('/recall',args));
  if(name==='lark')return text(await call('/tool',{tool:'lark',args:args.args,spaceId:args.spaceId}));
  if(name==='send_message')return text(await call('/send',args));
+ if(name==='unsend')return text(await call('/unsend',args));
+ if(name==='transfer')return text(await call('/transfer',args));
  if(name==='usage')return text(await call('/usage',args));
  if(name==='owner_config')return text(await call('/owner-config',args));
  if(name==='git_remote')return text(await call('/tool',{tool:'git',...args}));

@@ -98,7 +98,8 @@ awaiting_approval ──批准──▶ queued ──▶ running ──▶ compl
 ## 知识库与记忆
 
 - **知识库**：`<数据目录>/library/<范围>/` 下的 Markdown 页面和附件（范围：各公司 id、`shared`、`private`）。目录是一个 git 仓库，每次写入一个提交，`<范围>/INDEX.md` 自动生成。SQLite（`documents`、`kb_fts`，trigram 分词，中文检索可用）只是索引。直接在服务器上改的文件每 10 分钟以及启动时重新索引。容器只读挂载 `/library`：公司任务看到本公司和 `shared`；`private` 只在主人私聊和看板任务里挂载。工具：`knowledge`（检索 / 读取）和 `remember`（写入，可写范围受任务读过的资料限制）。
-- **整理知识**：闲置会话压缩之前，如果有实质内容，Herald 先在同一会话里跑一轮 `distill`，把值得留下的写进知识库，再压缩。
+- **智能体自己的笔记**：每类受众一个笔记文件夹，`<data>/spaces/<space>/agent-memory/<scope>/`（`MEMORY.md` 索引加每件事一个文件）。范围：`owner`（主人自己的私聊、看板和 CLI）、每个群一个 `chat-<hash>`、其他人的私聊各一个 `person-<hash>`、每个 CLI 用户一个 `cli-<hash>`，互不相通。有原生记忆的执行器（Claude Code 的 auto-memory）自己读写；其他执行器在对话开头拿到 `MEMORY.md`。
+- **整理知识**：对没有原生记忆的执行器，闲置会话压缩之前，如果有实质内容，Herald 先在同一会话里跑一轮 `distill`，把值得留下的写进知识库，再压缩。
 - **对自己工作的记忆**：每个完成的任务变成一条 *episode*（在哪、谁、问了什么、做了什么、留下了什么痕迹）。适合当前受众的最相关几条会附在每条新消息上；`recall` 工具按需检索。
 - **指南与技能**：指南是智能体按需读的操作说明（`read_guide`）；技能是挂在 `/opt/worker/skills/` 的 `SKILL.md` 目录。两者都不写代码就能添加（[configuration.md](configuration.md)）。
 

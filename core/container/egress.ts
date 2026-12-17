@@ -1,4 +1,5 @@
-// Owner-write egress (opt-in, profile.network.ownerWrite): the owner's own authorised work may use any HTTP method
+// Owner-write egress (opt-in, profile.network.ownerWrite): the owner's own authorised work (or work a write:web grant
+// covers) may use any HTTP method
 // (POST/PUT/PATCH/DELETE, websockets) to public hosts, e.g. "test the speed of these API keys", "call this webhook".
 // A request from someone else that he approved himself gets it too, and so does members' work where he turned it on.
 // Guests, Q&A, overheard rounds, webhooks and agents keep the read-only proxy.
@@ -15,7 +16,7 @@ import {connect} from 'node:net';
 import {join} from 'node:path';
 import {db, event, root} from '../store.ts';
 import {profile} from '../profile.mjs';
-import {fromHook, ownerApproved, ownerSpoke} from '../access/index.ts';
+import {fromHook, grantCovers, grantWrite, ownerApproved, ownerSpoke} from '../access/index.ts';
 
 export const OWNER_EGRESS='172.30.77.62:8080';
 const DIR=join(root,'egress-owner'),FILE=join(DIR,'grants.json');
@@ -25,7 +26,13 @@ function save(g:Record<string,Grant>){mkdirSync(DIR,{recursive:true,mode:0o755})
 /** Who may write: the owner's own (not delegated, not overheard) authorised work, or a request someone else made that he
  *  approved himself (e.g. a service's onboarding asked for in a group), or members'
  *  work where he turned it on; never a guest's or a webhook's. */
-export const ownerWriteEligible=(t:any)=>!!profile.network?.ownerWrite&&t.space_id!=='guest'&&t.mode==='work'&&!!t.approved&&(ownerSpoke(t)||ownerApproved(t)||memberAsked(t));
+export const ownerWriteEligible=(t:any)=>!!profile.network?.ownerWrite&&t.space_id!=='guest'&&!!t.approved
+ &&(ownerWork(t)||webGranted(t));
+const ownerWork=(t:any)=>t.mode==='work'&&(ownerSpoke(t)||ownerApproved(t)||memberAsked(t));
+// Or a standing grant the owner gave for it (what: write:web; who/where as he chose), e.g. "这个群里某某让你提交的，
+// 可以向外提交" (12-17: an outside agent's request needed a POST and the read-only proxy refused it). Never an overheard
+// round or a webhook.
+const webGranted=(t:any)=>{let o:any={};try{o=JSON.parse(t.origin||'{}');}catch{}return !o.implicit&&!fromHook(o)&&grantCovers(t,'web');};
 // Members' work where the owner turned it on (delegated, a person's own message, not an overheard round or a webhook).
 const memberAsked=(t:any)=>{let o:any={};try{o=JSON.parse(t.origin||'{}');}catch{}return o.delegated===true&&!o.implicit&&!fromHook(o)&&o.senderType!=='app';};
 // The proxy is only started when the profile switch is on (deploy/egress/run.sh); a task is never pointed at a proxy
@@ -40,6 +47,11 @@ function reachable():Promise<boolean>{
 export async function ownerWriteProxy(t:any,container=`herald-${t.id}`){
  if(!ownerWriteEligible(t))return '';
  if(!await reachable()){event('egress','已开启 network.ownerWrite，但写入代理 herald-egress-owner 未运行（deploy/egress/run.sh），本任务仍用只读代理',t.space_id,t.id);return '';}
+ // Through a grant alone: one use of it per start, within its daily limits and in the brief's list (code audit 12-17).
+ if(!ownerWork(t)){
+  try{grantWrite(t,'web','出站写代理（本轮）');}
+  catch(e:any){event('egress',`write:web 授权本轮未生效：${String(e?.message).slice(0,160)}`,t.space_id,t.id);return '';}
+ }
  const token=randomBytes(24).toString('base64url'),g=prune(load());
  g[t.id]={hash:createHash('sha256').update(token).digest('hex'),container,granted:Date.now(),expires:Date.now()+7*86400e3};save(g);
  return `http://task:${token}@${OWNER_EGRESS}`;

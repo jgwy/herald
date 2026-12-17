@@ -97,11 +97,11 @@ export async function startGranted(taskId: string, space: string) {
  return g.name;
 }
 
-// Requests nobody decides: one reminder after a day, closed after three days with a word to whoever asked, so none waits
+// Requests nobody decides are closed after two days (a word to the asker only in a private chat), so none waits
 // unseen. Timed from the first notice, so a request that never had one
 // (made before notices existed) is left alone rather than closed on its requester out of the blue.
-const REQUEST_REMIND_MS = 24 * 3600e3;
-const REQUEST_EXPIRE_MS = 72 * 3600e3;
+// 12-17: no reminder ("不每天提醒"), and void after two days like operation approvals (access/approvals.ts).
+const REQUEST_EXPIRE_MS = 48 * 3600e3;
 const WAITING_REQUESTS_SQL = "SELECT t.*,MIN(o.created) first_notice,COUNT(o.id) notices FROM tasks t JOIN outbox o ON o.task_id=t.id AND o.kind='approval' "
  + "WHERE t.status='awaiting_approval' GROUP BY t.id";
 export function sweepRequests() {
@@ -109,23 +109,16 @@ export function sweepRequests() {
  for (const t of rows) {
   const age = Date.now() - Date.parse(t.first_notice);
   if (age >= REQUEST_EXPIRE_MS) expireRequest(t);
-  else if (age >= REQUEST_REMIND_MS && t.notices < 2) remindRequest(t);
  }
 }
-// The reminder goes where the first notice went.
-function remindRequest(t: any) {
- const first: any = db.prepare("SELECT origin FROM outbox WHERE task_id=? AND kind='approval' ORDER BY created LIMIT 1").get(t.id);
- const dest = JSON.parse(first.origin);
- const body = `提醒：这项请求已经等你批准一天了，两天后没有答复会自动关闭。\n「${short(t.title, 80)}」（${requester(t)}）\n${short(t.prompt, 600)}\n\n回复本条「批准」或「拒绝」。任务 ${t.id.slice(0, 8)}`;
- enqueue(dest, body, {taskId: t.id, kind: 'approval', ref: t.id});
- event('approval', '请求等待批准已满一天，已提醒本人', t.space_id, t.id);
-}
 function expireRequest(t: any) {
- db.prepare("UPDATE tasks SET status='cancelled',error=?,updated=? WHERE id=? AND status='awaiting_approval'").run('三天内没有得到批准，已自动关闭', now(), t.id);
- event('task', '请求三天内没有得到批准，已自动关闭', t.space_id, t.id);
+ db.prepare("UPDATE tasks SET status='cancelled',error=?,updated=? WHERE id=? AND status='awaiting_approval'").run('两天内没有得到批准，已自动关闭', now(), t.id);
+ event('task', '请求两天内没有得到批准，已自动关闭', t.space_id, t.id);
  const o = origin(t);
- if (!o.chatId || o.test || o.isOwner) return;
- enqueue(o, `这项请求三天内没有得到批准，已关闭：「${short(t.title, 40)}」。还需要的话请重新提出。`, {taskId: null, kind: 'notice'});
+ // A word to the asker only in a private chat: in a group it reads as the owner turning them down in public (12-13,
+ // a company group).
+ if (!o.chatId || o.test || o.isOwner || !o.isPrivate) return;
+ enqueue(o, `这项请求暂时没有处理，已关闭：「${short(t.title, 40)}」。还需要的话请再说一声。`, {taskId: null, kind: 'notice'});
 }
 
 export function answerQuestion(id: string, answer: string) {
@@ -240,6 +233,22 @@ async function friendAction(w: any, b: any) {
   db.prepare('UPDATE cli_users SET daily=? WHERE id=?').run(n, u.id);
   event('auth', `${changedBy(w)}在对话里把 ${u.name} 的每日请求数设为 ${n}`);
   return {ok: true, id: u.id, daily: n};
+ }
+ if (op === 'rename') {
+  const name = String(b.name || '').trim().slice(0, 40);
+  if (!name) throw fail('name 不能为空');
+  db.prepare('UPDATE cli_users SET name=? WHERE id=?').run(name, u.id);
+  event('auth', `${changedBy(w)}在对话里把命令行用户 ${u.name} 改名为 ${name}`);
+  return {ok: true, id: u.id, name};
+ }
+ // The same person on chat (cli_links): sender = their open id there, platform and app default to this conversation's.
+ if (op === 'link') {
+  const o = JSON.parse(w.task.origin || '{}');
+  const platform = String(b.platform || o.platform || ''), app = String(b.app || o.appId || ''), sender = String(b.sender || '');
+  if (!platform || !app || !sender) throw fail('link 需要 sender（对方在聊天里的 open_id），以及 platform、app（默认本聊天所在应用）');
+  db.prepare('INSERT INTO cli_links(platform,app_id,sender_id,user_id,created) VALUES(?,?,?,?,?) ON CONFLICT(platform,app_id,sender_id) DO UPDATE SET user_id=excluded.user_id').run(platform, app, sender, u.id, now());
+  event('auth', `${changedBy(w)}在对话里把 ${platform} 用户 ${sender} 绑定为命令行用户 ${u.name}`);
+  return {ok: true, id: u.id, name: u.name, linked: {platform, app, sender}};
  }
  const extra = friendOpOf(op);
  if (extra) return extra.run(w, b, u);

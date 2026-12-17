@@ -18,7 +18,7 @@ const defaults = {
  publicUrl: 'http://127.0.0.1:18760',
  github: {account: '', orgs: []},
  gitlab: {host: '', label: 'GitLab', scene: '', note: ''},
- network: {intranetHosts: [], intranetProxy: '', companyHosts: [], vpnName: '', vpnContainer: '', ownerWrite: false},
+ network: {intranetHosts: [], intranetProxy: '', companyHosts: [], vpnName: '', vpnContainer: '', intranetCheckMinutes: 15, intranetRepair: [], ownerWrite: false},
  scenes: [],
  privacy: {serverAddresses: [], platformNames: [], secretTerms: []},
  // How the service restarts itself and where its health check looks: restartCommand (default: the app's

@@ -12,7 +12,8 @@ import {ownerWriteNote} from '../container/egress.ts';
 import {AGENT,OWNER,TZ_LABEL,localTime,sceneLabel,sceneOf} from '../profile.mjs';
 import {GROUND,messageNotes} from '../../prompts/turn.mjs';
 import {channelOf} from '../channel.ts';
-import {fromHook} from '../access/who.ts';
+import {fromHook,linkedCliAccount,linkedChatIdentities} from '../access/who.ts';
+import {spokenResult} from '../knowledge/memory.ts';
 
 // Where a group reply goes. Default: in the group, quoting the asker's message (people want answers in the group, not in
 // a topic thread). A topic thread is used when the question was asked inside one, or when the agent asks for one
@@ -51,6 +52,18 @@ const SIBLINGS_SQL="SELECT id,prompt,status,next_wake,created FROM tasks WHERE i
 export function chatSiblings(t:any,origin:any){
  if(!origin.chatId||t.mode==='distill')return [];
  return db.prepare(SIBLINGS_SQL).all(t.id,t.space_id,origin.chatId) as any[];
+}
+// Other conversations of this chat whose prompt cache is still warm (last turn within the hour): a topic thread, a
+// branch that ran while the main one was busy, a recent request. The new message can be handed to one of them
+// (transfer) instead of being answered here without that context (owner 12-17: "主对话…必须要拥有转接会话的能力").
+const WARM_SQL="SELECT id,session_key,title,updated FROM tasks t WHERE id!=? AND space_id=? AND json_extract(origin,'$.chatId')=? AND session_key IS NOT NULL "
+ +"AND session_key!=? AND status='complete' AND mode!='distill' AND updated>? AND coalesce(json_extract(origin,'$.test'),0)=0 "
+ +"AND NOT EXISTS(SELECT 1 FROM tasks s WHERE s.session_key=t.session_key AND coalesce(s.taint,'[]') NOT IN ('','[]')) "
+ +"AND updated=(SELECT max(updated) FROM tasks u WHERE u.session_key=t.session_key) ORDER BY updated DESC LIMIT 5";
+const WARM_MS=60*60e3;
+export function warmSessions(t:any,origin:any){
+ if(!origin.chatId||t.mode==='distill'||origin.implicit||origin.transferred)return [];
+ return db.prepare(WARM_SQL).all(t.id,t.space_id,origin.chatId,t.session_key||'',new Date(Date.now()-WARM_MS).toISOString()) as any[];
 }
 export const goal=(p:string)=>String(p).split('\n\n【唤醒】')[0].replace(/\s+/g,' ').slice(0,220);
 // Messages for a running task are handed over with its next tool result (shell, send, inbox …).
@@ -104,6 +117,9 @@ export function buildPrompt(t:any,extra=''){
  if(t.mode==='distill')return t.prompt;
  extra=[extra,ownerWriteNote(t)].filter(Boolean).join('\n\n');
  const origin=JSON.parse(t.origin);
+ // A CLI friend who is also on chat (cli_links): where to find them, so an answer or a heads-up can go there too.
+ const chats=origin.cli?linkedChatIdentities(origin.cliUser):[];
+ if(chats.length)extra=[extra,`【同一人在聊天里】这位命令行朋友也在：${chats.map((c:any)=>`${c.platform}（应用 ${c.app_id}）open_id ${c.sender_id}`).join('；')}。需要时可以在那里找到他/她。`].filter(Boolean).join('\n\n');
  const x=extra?extra+'\n\n':'';
  if(fromHook(origin))return hookPrompt(t,origin,extra);
  if(t.attempts>0&&!origin.chatId)return x+messageNotes.resume(t.prompt);
@@ -123,6 +139,8 @@ export function buildPrompt(t:any,extra=''){
  const place=origin.isPrivate?`${app}私聊`:`${app}群「${ctx.chatName||origin.chatId}」(${origin.chatId})`;
  const sib=t.attempts>0?[]:chatSiblings(t,origin);
  const parallel=sib.length?messageNotes.siblings(sib,goal,localTime,TZ_LABEL):'';
+ const warm=t.attempts>0||sib.length?[]:warmSessions(t,origin);
+ const others=warm.length?messageNotes.warm(warm,localTime):'';
 
  // What this QQ group actually delivers, from the data rather than from what earlier turns said (which may be stale).
  const fullMessages=!origin.isPrivate
@@ -131,12 +149,16 @@ export function buildPrompt(t:any,extra=''){
  // The QQ scene's Feishu tools are another company's connection (channels/feishu/tool.ts larkSpaceOf): name it, so the model doesn't search it for others.
  const lender=sceneLabel((getSetting('larkBorrow',{})||{})[origin.configSpace]||sceneOf(origin.configSpace)?.larkFrom||'');
 
+ // The same person as a CLI friend (cli_links): named, so Herald connects this chat with their jobs and requests.
+ const cliTwin=linkedCliAccount(origin);
+ const whoLinked=cliTwin?`${who}（也是命令行朋友「${cliTwin.name}」，账号 ${cliTwin.id}；ta 在命令行里的请求和用量按这个账号查）`:who;
  return [
-  messageNotes.source(place,who,origin),
+  messageNotes.source(place,whoLinked,origin),
   ...(ch?.notes?.(origin,{lender,fullMessages})||[]),
   listen,
   quick,
   parallel,
+  others,
   messageNotes.permission(t.mode,origin),
   origin.implicit?'':woke(t)?messageNotes.wake():messageNotes.receipt(),
   ctx.thread?messageNotes.thread(ctx.thread):'',
@@ -183,22 +205,29 @@ export function noticeSiblings(t:any,origin:any){
 // of any generation (`-gN`) and branch (`~…`), and the tail of the latest request. Only answers that were delivered
 // to this very chat: one forwarded to the owner because of what it read stays out of a session the chat can steer.
 // Matching one generation only would leave many addressed messages starting blank.
-const HANDOFF_SQL="SELECT title,prompt,result,updated FROM tasks t WHERE (session_key=? OR session_key LIKE ? OR session_key LIKE ?) AND id!=? AND status='complete' AND mode!='distill' AND result IS NOT NULL AND result!='' "
+const HANDOFF_SQL="SELECT id,title,prompt,result,updated FROM tasks t WHERE (session_key=? OR session_key LIKE ? OR session_key LIKE ?) AND id!=? AND status='complete' AND mode!='distill' AND result IS NOT NULL AND result!='' "
  +"AND (? OR coalesce(json_extract(origin,'$.test'),0)=0) AND updated>? "
- +"AND (? IS NULL OR EXISTS(SELECT 1 FROM outbox o WHERE o.task_id=t.id AND o.status='sent' AND json_extract(o.origin,'$.chatId')=?)) ORDER BY updated DESC LIMIT 5";
-const HANDOFF_DAYS=3;
+ +"AND (? IS NULL OR EXISTS(SELECT 1 FROM outbox o WHERE o.task_id=t.id AND o.status='sent' AND json_extract(o.origin,'$.chatId')=?)) ORDER BY updated DESC LIMIT 8";
+// A week and eight turns (was 3 days, 5): earlier detail is the model's to look up (task_history, memory).
+const HANDOFF_DAYS=7;
 export function handoff(t:any,_executor:string){
- const base=String(t.session_key||'').split('~')[0].replace(/-g\d+$/,''),o=JSON.parse(t.origin||'{}'),chat=o.chatId||null;
+ const base=String(t.session_key||'').split('~')[0].replace(/-r\d+$/,'').replace(/-g\d+$/,''),o=JSON.parse(t.origin||'{}'),chat=o.chatId||null;
  const since=new Date(Date.now()-HANDOFF_DAYS*86400e3).toISOString();
- const prev=base?db.prepare(HANDOFF_SQL).all(base,base+'-g%',base+'~%',t.id,o.test?1:0,since,chat,chat) as any[]:[];
+ const prev=base?db.prepare(HANDOFF_SQL).all(base,base+'-%',base+'~%',t.id,o.test?1:0,since,chat,chat) as any[]:[];
  if(!prev.length)return '';
  const lines=prev.reverse().map((x:any,i:number,a:any[])=>handoffLine(x,i===a.length-1));
  return messageNotes.handoff(lines);
 }
-// One earlier answer; the latest request also carries the tail of its original text.
+// One earlier answer with the tail of what was asked: the asker's own words (a correction, "按元，别说 quota") are what
+// a new session most needs, and a title alone lost them (memory review 12-17). The answer is what was actually said,
+// including messages sent before a "[静默]" result.
+const REQUEST_TAIL=300;
+const REQUEST_TAIL_LATEST=800;
+const ANSWER_MAX=1500;
 function handoffLine(x:any,latest:boolean){
  const when=localTime(x.updated).slice(5); // MM-DD HH:MM in the owner's time zone
- return `- [${when}] 请求：${String(x.title).slice(0,80)}${latest?`\n  请求原文（末尾）：${String(x.prompt).slice(-800).replace(/\n+/g,' ')}`:''}\n  ${AGENT} 的答复：${String(x.result).replace(/\n+/g,' ').slice(0,900)}`;
+ const asked=String(x.prompt).slice(-(latest?REQUEST_TAIL_LATEST:REQUEST_TAIL)).replace(/\n+/g,' ');
+ return `- [${when}] 请求：${String(x.title).slice(0,80)}\n  请求原文（末尾）：${asked}\n  ${AGENT} 的答复：${spokenResult(x).replace(/\n+/g,' ').slice(0,ANSWER_MAX)}`;
 }
 // Model and effort per task: the task's role (work, qa, light = knowledge passes and overheard rounds, cli = a friend's
 // CLI request, quiet = an overheard round in a chat where Herald isn't active) picks the harness's model for that role
@@ -213,38 +242,38 @@ const CACHE_MS=60*60e3;
 // 'quiet' model; active chats keep their model and cache.
 const ACTIVE_MS=24*3600e3;
 const RECENT_REQUEST_SQL="SELECT 1 FROM tasks WHERE id!=? AND json_extract(origin,'$.chatId')=? AND json_extract(origin,'$.implicit') IS NULL AND mode!='distill' AND (created>? OR status IN ('queued','running','scheduled','awaiting_approval')) LIMIT 1";
-export function listenActive(t:any,origin:any,key:string){
+export function listenActive(t:any,origin:any,sessionKey:string){
  if(!origin?.chatId)return true;
  const since=new Date(Date.now()-ACTIVE_MS).toISOString();
  if(db.prepare(RECENT_REQUEST_SQL).get(t.id||'',origin.chatId,since))return true;
  if(db.prepare("SELECT 1 FROM outbox WHERE status='sent' AND json_extract(origin,'$.chatId')=? AND created>? LIMIT 1").get(origin.chatId,since))return true;
  if(db.prepare("SELECT 1 FROM chat_messages WHERE chat_id=? AND addressed=1 AND created>? LIMIT 1").get(origin.chatId,since))return true;
- const runs=getSetting('sessionRuns',{})||{},prev=runs[key]||runs[String(key).split('~')[0]];
+ const runs=getSetting('sessionRuns',{})||{},prev=runs[sessionKey]||runs[String(sessionKey).split('~')[0]];
  return !!(prev&&Date.now()-Date.parse(prev.at)<CACHE_MS&&regular(prev));
 }
-export const quietListen=(t:any,origin:any,key:string)=>!!origin?.implicit&&!origin.escalated&&!listenActive(t,origin,key);
+export const quietListen=(t:any,origin:any,sessionKey:string)=>!!origin?.implicit&&!origin.escalated&&!listenActive(t,origin,sessionKey);
 /** A remembered turn that ran on a regular model (not the cheap quiet one); older records name only the model. */
 const regular=(prev:any)=>!!prev.model&&(prev.role?prev.role!=='quiet':prev.model!==harnessModel(prev.harness||'claude-code','quiet'));
-export function taskRole(t:any,origin:any,key:string):Role{
- if(quietListen(t,origin,key))return 'quiet';
+export function taskRole(t:any,origin:any,sessionKey:string):Role{
+ if(quietListen(t,origin,sessionKey))return 'quiet';
  if(t.mode==='distill'||origin.implicit)return 'light';
  if(origin.cli&&!origin.test&&origin.cliUser!=='owner')return 'cli';
  return t.mode==='qa'?'qa':'work';
 }
-export function modelChoice(harness:string,t:any,origin:any,key:string,forkFrom:string|null){
- const role=taskRole(t,origin,key),base={model:harnessModel(harness,role,t.space_id),effort:roleEffort(role),role};
+export function modelChoice(executor:string,t:any,origin:any,sessionKey:string,forkFrom:string|null){
+ const role=taskRole(t,origin,sessionKey),base={model:harnessModel(executor,role,t.space_id),effort:roleEffort(role),role};
  if(role==='quiet')return base;
- const runs=getSetting('sessionRuns',{})||{},prev=runs[key]||(forkFrom?runs[forkFrom]:null)||runs[String(key).split('~')[0]];
+ const runs=getSetting('sessionRuns',{})||{},prev=runs[sessionKey]||(forkFrom?runs[forkFrom]:null)||runs[String(sessionKey).split('~')[0]];
  // A turn the cheap model took never pins the conversation to it, and a hand-over always gets the regular model.
  // Only the model is kept (a different model has its own cache); effort follows this task's role, since changing the
  // effort on a resumed session still reads from the cache.
- const keepModel=!origin?.escalated&&prev&&Date.now()-Date.parse(prev.at)<CACHE_MS&&(prev.harness||'claude-code')===harness&&regular(prev);
+ const keepModel=!origin?.escalated&&prev&&Date.now()-Date.parse(prev.at)<CACHE_MS&&(prev.harness||'claude-code')===executor&&regular(prev);
  return keepModel?{...base,model:prev.model}:base;
 }
-export function noteSessionRun(key:string,choice:any){
+export function noteSessionRun(sessionKey:string,choice:any){
  const runs=getSetting('sessionRuns',{})||{},cut=Date.now()-2*CACHE_MS;
  for(const k of Object.keys(runs))if(Date.parse(runs[k].at)<cut)delete runs[k];
- runs[key]={...(runs[key]||{}),...choice,at:now()};
+ runs[sessionKey]={...(runs[sessionKey]||{}),...choice,at:now()};
  setSetting('sessionRuns',runs);
 }
 // A task working in a chat must tell the asker it is on it. The rules say so, but a model can still work for many minutes

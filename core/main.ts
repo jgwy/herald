@@ -16,7 +16,7 @@ import staticFiles from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
 import {readFileSync, readdirSync, existsSync, rmSync} from 'node:fs';
 import {join, resolve} from 'node:path';
-import {execFile} from 'node:child_process';
+import {watchIntranet} from './intranet.ts';
 import {z} from 'zod';
 import {root, credential, saveCredential, seal, setSetting, event} from './store.ts';
 import {authRoutes, authenticated} from './api/auth.ts';
@@ -173,14 +173,8 @@ await recoverTasks();
 await retireInactiveCliWork();
 await startConnectors();
 await startExtensions();
-// After a reboot an intranet VPN can come up disconnected; when an intranet proxy and a GitLab host are configured, reach the
-// host through the proxy once a few minutes after start and tell the owner if it fails.
-const intranetProxy = profile.network.intranetProxy, intranetProbe = String(profile.gitlab.host || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-if (intranetProxy && intranetProbe) setTimeout(() => execFile('curl', ['-sS', '-o', '/dev/null', '-m', '20', '-w', '%{http_code}', '-x', intranetProxy, `https://${intranetProbe}/`], (e, out) => {
- if (!e && /^[23]\d\d$/.test(String(out).trim())) return;
- const vpn = profile.network.vpnName, box = profile.network.vpnContainer;
- event('error', `${vpn ? `${vpn}（公司内网）` : '公司内网'}不通：${String(e?.message || out).slice(0, 120)}；请检查${box ? ` ${box} 的 VPN ` : '内网 VPN / 代理'}是否已连接`);
-}), 180000).unref();
+// An intranet VPN can drop (or come up disconnected after a reboot): checked every few minutes, repaired if configured.
+watchIntranet();
 event('system', `${profile.agent.name} 控制服务已启动`);
 
 process.on('SIGTERM', async () => {

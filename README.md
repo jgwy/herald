@@ -75,7 +75,7 @@ Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Changes: [CHANGELOG.md](CHANGE
 
 ## Status
 
-Herald **0.1.0** is the first public release and is still early: interfaces, the SDK and the database schema may change between minor versions. The dashboard and the server's own messages are in Chinese for now; strings have not been extracted for translation yet. The default prompts are in English, and the agent replies in the language set by `language` in `config/profile.json`.
+Herald **0.1.1** is an early release: interfaces, the SDK and the database schema may change between minor versions. The dashboard and the server's own messages are in Chinese for now; strings have not been extracted for translation yet. The default prompts are in English, and the agent replies in the language set by `language` in `config/profile.json`.
 
 ## Security
 
@@ -94,13 +94,13 @@ If Herald helps your research or product, please cite it. GitHub's **Cite this r
   author  = {Zhang, Zhengming},
   title   = {Herald: A Self-Hosted AI Agent Platform},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.1.1},
   url     = {https://github.com/jgwy/herald},
   license = {AGPL-3.0-only}
 }
 ```
 
-> Zhang, Z. (2026). *Herald: A self-hosted AI agent platform* (Version 0.1.0) [Computer software]. https://github.com/jgwy/herald
+> Zhang, Z. (2026). *Herald: A self-hosted AI agent platform* (Version 0.1.1) [Computer software]. https://github.com/jgwy/herald
 
 ## License
 

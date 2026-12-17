@@ -55,7 +55,7 @@ There are two kinds. Both contain the control database and these folders of the 
 ### Local snapshots
 
 - Made automatically once a day after 03:00 (in the profile's time zone) when no task is running, or on demand from the dashboard (系统 System → 备份与服务 Backup and service).
-- Written to `<data>/snapshots/` as a pair `herald-<label>.sqlite` + `herald-<label>.tar.gz`. The last 30 database copies and the last 2 file archives are kept.
+- Written to `<data>/snapshots/` as a pair `herald-<label>.sqlite` + `herald-<label>.tar.gz`. The last 7 database copies and the last 2 file archives are kept. Of each session folder only its memory goes into the archive (its top-level files up to 50 MB and its `trace`, `harness` and `codex` folders); scratch a task left there (home, work trees, clones, builds) does not. That scratch is deleted every day (after 04:00) in sessions idle for 14 days — no task of theirs changed for that long and none is queued, running, scheduled, awaiting approval or paused; their memory stays.
 - The archive skips rebuildable clutter in `spaces/*/` (`.cache`, `node_modules`, `site-packages`, `__pycache__`, `.uvcache`, `uvcache`, `ms-playwright`). It is compressed with `pigz -p 2` at low priority.
 - If free disk space is below the last archive's size × 1.3 plus max(10 GB, 5 % of the disk), the archive is skipped (the database copy is still made) and an `error` event says so.
 - Snapshots do not contain the master key or `secrets/` (file-based Git credentials). Keep those separately.

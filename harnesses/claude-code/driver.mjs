@@ -178,7 +178,7 @@ function cliArgs({allow,mcpPath,settings,promptPath,old,sessionId,fork}){
  const session=old?['--resume',sessionId,...(fork?['--fork-session']:[])]:['--session-id',sessionId];
  return [
   '--model',task.model||'claude-opus-5-5','--restricted','-p','--output-format','stream-json','--verbose',
-  '--tools','WebSearch,WebFetch,Agent','--allowedTools',allow.join(','),'--permission-mode','dontAsk','--permission-prompts','none',
+  '--tools',task.memoryDir?'WebSearch,WebFetch,Agent,Read,Write,Edit':'WebSearch,WebFetch,Agent','--allowedTools',allow.join(','),'--permission-mode','dontAsk','--permission-prompts','none',
   '--strict-mcp-config','--mcp-config',mcpPath,'--settings',settings,'--setting-sources','',
   ...(task.compact?[]:['--disable-slash-commands']),
   '--no-chrome','--system-prompt-file',promptPath,
@@ -205,7 +205,10 @@ try{
  // conversation behind it stays valid. When the rules changed since then (the owner's rules, or worker/policy.mjs),
  // only the changed lines are appended after this message ("规则更新"); a large change, or a session from before
  // snapshots existed, starts a fresh session with the current rules at the top (the hand-over record carries context).
- const current=`${systemFor(task)}\n\n${notes()}\n`;
+ // Its own long-term memory (core memoryDirFor): Claude Code loads MEMORY.md itself; how to keep it is said here, since
+ // the replaced system prompt drops Claude Code's own memory instructions (tested 12-17).
+ const memory=task.memoryDir?`\n\n【长期记忆】你的长期记忆目录是 ${task.memoryDir}（和这位对象的其他对话共用）：MEMORY.md 是索引，每条一行（链接 + 一句话），每件事一个主题文件。对方纠正你、交代以后的做法、做了决定、告诉你以后用得上的事实时，当轮用 Write/Edit 记进去；已有的就更新，过时或错的就改掉或删掉。只记以后用得上的，不记这一轮的过程；凭据不记。`:'';
+ const current=`${systemFor(task)}${memory}\n\n${notes()}\n`;
  let old=saved?.id&&typeof saved.system==='string'?saved:null,update='';
  if(old){
   const d=lineDiff(old.announced||old.system,current);
@@ -229,7 +232,12 @@ try{
  };
  writeFileSync(mcpPath,JSON.stringify({mcpServers:{herald:heraldMcp,...own}}));
  const settings=join(config,'herald-settings.json');
- writeFileSync(settings,JSON.stringify({forceLoginMethod:'claudeai',permissions:{defaultMode:'dontAsk',allow}}));
+ if(task.memoryDir){
+  mkdirSync(task.memoryDir,{recursive:true,mode:0o770});
+  allow.push(`Read(/${task.memoryDir}/**)`,`Edit(/${task.memoryDir}/**)`);
+ }
+ const memorySettings=task.memoryDir?{autoMemoryEnabled:true,autoMemoryDirectory:task.memoryDir}:{autoMemoryEnabled:false};
+ writeFileSync(settings,JSON.stringify({forceLoginMethod:'claudeai',permissions:{defaultMode:'dontAsk',allow},...memorySettings}));
  const promptPath=join(config,'system.txt');
  writeFileSync(promptPath,record.system);
 

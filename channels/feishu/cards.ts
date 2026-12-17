@@ -16,6 +16,7 @@ const SETTLED_LABEL: Record<ChoiceState, string> = {open: '待处理', approved:
 /** A field value up to this long sits in half a row; a longer one takes the whole row. */
 const HALF_FIELD_CHARS = 18;
 const MAX_LINES = 40;
+const MAX_REPLY_BUTTONS = 6;
 const MAX_MORE_LINES = 80;
 /** Feishu takes cards up to 30 KB; anything bigger goes as text. */
 const MAX_CARD_BYTES = 28000;
@@ -29,8 +30,11 @@ const plain = (content: string, size = 'normal', color = 'default') => ({tag: 'd
 const column = (elements: any[], width = 'weighted') => ({tag: 'column', width, ...width === 'weighted' ? {weight: 1} : {}, vertical_spacing: '2px', elements});
 const columns = (cols: any[], mode = 'bisect') => ({tag: 'column_set', flex_mode: mode, horizontal_spacing: '12px', columns: cols});
 
+/** A short value (a count, an amount, a status) is shown large, like a dashboard figure; a long one in body text. */
+const BIG_VALUE_CHARS = 10;
 function field(f: {label: string, value: string}) {
- return column([plain(f.label, 'notation', 'grey'), plain(String(f.value))]);
+ const v = String(f.value);
+ return column([plain(f.label, 'notation', 'grey'), v.length <= BIG_VALUE_CHARS ? markdown(`**${v}**`, 'heading') : plain(v)]);
 }
 
 /** Fields two to a row; a long value gets a row of its own. */
@@ -79,21 +83,33 @@ function linkButton(l: {label: string, url: string}, primary: boolean) {
  return {tag: 'button', text: {tag: 'plain_text', content: l.label}, type: primary ? 'primary' : 'default', behaviors: [{type: 'open_url', default_url: l.url}]};
 }
 
-const buttonRow = (buttons: any[]) => columns(buttons.map(b => column([b], 'auto')), 'none');
+function replyButton(b: {label: string}, i: number, outboxId: string) {
+ return {tag: 'button', text: {tag: 'plain_text', content: b.label}, type: i === 0 ? 'primary_filled' : 'default', width: 'default',
+  behaviors: [{type: 'callback', value: {outbox: outboxId, reply: i}}]};
+}
+
+/** Buttons wrap: up to three a row, so six reply options still fit a phone screen. */
+const BUTTONS_PER_ROW = 3;
+function buttonRows(buttons: any[]) {
+ const rows: any[] = [];
+ for (let i = 0; i < buttons.length; i += BUTTONS_PER_ROW) rows.push(columns(buttons.slice(i, i + BUTTONS_PER_ROW).map(b => column([b], 'auto')), 'none'));
+ return rows;
+}
 
 /** One card from a structured message; buttons: the action row (choices or links), footer: a closing line. */
 function renderCard(r: RichMessage, buttons: any[], footer?: string, template?: string) {
  const elements: any[] = [];
+ if (r.headline) elements.push(markdown(`**${r.headline}**`, 'heading'));
  if (r.lines?.length) elements.push(markdown(r.lines.slice(0, MAX_LINES).join('\n')));
  if (r.fields?.length) elements.push(...fieldRows(r.fields));
  if (r.more?.lines.length) elements.push(folded(r.more));
- if (buttons.length) elements.push(buttonRow(buttons));
+ if (buttons.length) elements.push(...buttonRows(buttons));
  if (footer) elements.push(markdown(footer));
  if (r.note) elements.push(plain(r.note, 'notation', 'grey'));
  return {
   schema: '2.0',
   config: {update_multi: true, summary: {content: r.title}},
-  header: {title: {tag: 'plain_text', content: r.title}, template: template || TONE_TEMPLATE[r.tone || 'info']},
+  header: {title: {tag: 'plain_text', content: r.title}, template: template || TONE_TEMPLATE[r.tone || 'info'], padding: '12px 12px 12px 12px'},
   body: {elements},
  };
 }
@@ -140,8 +156,9 @@ export function cardFor(o: any, origin: any) {
  const r = richOf(o);
  if (!r) return null;
  const choices = isOwnerDestination(origin) ? choicesOf(o) : [];
- const links = (r.links || []).map((l, i) => linkButton(l, !choices.length && i === 0));
- const card = renderCard(r, [...choices.map(c => choiceButton(c, o.id)), ...links]);
+ const replies = (r.buttons || []).slice(0, MAX_REPLY_BUTTONS).map((b, i) => replyButton(b, i, o.id));
+ const links = (r.links || []).map((l, i) => linkButton(l, !choices.length && !replies.length && i === 0));
+ const card = renderCard(r, [...choices.map(c => choiceButton(c, o.id)), ...replies, ...links]);
  if (Buffer.byteLength(JSON.stringify(card)) > MAX_CARD_BYTES) return null;
  return card;
 }
@@ -161,6 +178,32 @@ function settledCard(o: any, state: ChoiceState) {
 
 // ---- Taps ----
 
+/** A reply button: the card's reader (the owner, or the person of a private chat) taps; the button's text enters the
+ *  pipeline as their own message replying to the card, and the card shows what was chosen. */
+async function replyTap(c: any, data: any, value: any, self: string, inject: (m: Inbound, x: Received) => Promise<void>) {
+ const operator = data?.operator?.open_id;
+ const messageId = data?.context?.open_message_id || data?.open_message_id;
+ const chatId = data?.context?.open_chat_id || data?.open_chat_id;
+ const o: any = db.prepare('SELECT * FROM outbox WHERE id=?').get(String(value.outbox));
+ if (!o || !messageId || o.platform_message_id !== messageId || !chatId) return toast('error', '找不到这条消息');
+ const origin = JSON.parse(o.origin || '{}');
+ const reader = isOwnerDestination(origin) ? c.ownerId : origin.senderId;
+ if (!operator || operator !== reader) return toast('error', '这张卡片的按钮只给收到它的人用');
+ const r = richOf(o);
+ const b = r?.buttons?.[Number(value.reply)];
+ if (!r || !b) return toast('error', '这张卡片没有这个选项');
+ if (o.error === 'tapped') return toast('info', '已经选过了');
+ db.prepare("UPDATE outbox SET error='tapped' WHERE id=?").run(o.id);
+ const tap: Inbound = {
+  messageId: TAP_PREFIX + (data.event_id || randomUUID()), chatId, senderId: operator, senderName: '', senderType: 'user', text: b.reply,
+  mentions: [self], replyTo: messageId, threadId: null, created: now(), isPrivate: true, source: 'event',
+ };
+ await inject(tap, {self, origin: {messageId}});
+ const chosen = renderCard({...r, buttons: undefined, note: undefined}, [], `**已选：${b.label}** · ${localTime(new Date(), 16).slice(5)}`, 'green');
+ return redraw('success', `已选：${b.label}`, chosen);
+}
+
+
 const toast = (type: string, content: string) => ({toast: {type, content}});
 function redraw(type: string, content: string, card: any) {
  return card ? {...toast(type, content), card: {type: 'raw', data: card}} : toast(type, content);
@@ -171,6 +214,7 @@ function redraw(type: string, content: string, card: any) {
 export async function onCardAction(c: any, data: any, self: string, inject: (m: Inbound, x: Received) => Promise<void>) {
  const value = data?.action?.value || {};
  if (!value.outbox) return undefined;
+ if (value.reply !== undefined) return replyTap(c, data, value, self, inject);
  const operator = data?.operator?.open_id;
  const messageId = data?.context?.open_message_id || data?.open_message_id;
  const chatId = data?.context?.open_chat_id || data?.open_chat_id;

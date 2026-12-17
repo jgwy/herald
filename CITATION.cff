@@ -12,8 +12,8 @@ authors:
     affiliation: Southeast University
     email: zmzhang@astrollect.com
     website: "https://montyzhang.com"
-version: 0.1.0
-date-released: 2026-12-06
+version: 0.1.1
+date-released: 2026-12-17
 license: AGPL-3.0-only
 repository-code: "https://github.com/jgwy/herald"
 url: "https://herald.astrollect.com"

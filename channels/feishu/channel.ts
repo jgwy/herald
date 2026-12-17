@@ -323,6 +323,18 @@ export default defineChannel({
  deliver: (c, origin, o, files, roots) => sendFeishu(c, origin, o, files, roots),
  idempotentDelivery: true,
  react: (c, messageId, emoji) => react(c, messageId, emoji),
+ // A card the bot sent, redrawn in place (a running digest): Feishu patches cards sent with update_multi.
+ redraw: async (c, messageId, o) => {
+  const card = cardFor(o, JSON.parse(o.origin || '{}'));
+  if (!card) throw new Error('这条消息不是卡片，不能更新');
+  const r: any = await larkClient(c).im.message.patch({path: {message_id: messageId}, data: {content: JSON.stringify(card)}});
+  if (r?.code !== 0) throw new Error(`飞书更新卡片失败：${r?.msg || r?.code}`);
+ },
+ // The app's own messages: the bot may take them back itself (the owner's identity can't unless he admins the group).
+ unsend: async (c, messageId) => {
+  const r: any = await larkClient(c).im.message.delete({path: {message_id: messageId}});
+  if (r?.code !== 0) throw new Error(`飞书撤回失败：${r?.msg || r?.code}`);
+ },
  poll: ({receive}) => pollChats(async (space: string, config: any, m: Inbound, meta: any) => {
   const cur = credential(space, 'feishu');
   if (!cur?.enabled || cur.appId !== config.appId) return;

@@ -75,7 +75,7 @@ pnpm start                                            # = node core/main.ts；�
 
 ## 状态
 
-Herald **0.1.0** 是第一个公开版本，仍处于早期：接口、SDK 和数据库结构在小版本之间可能变化。看板和服务端自己的提示信息目前是中文，界面文字还没有抽取出来做翻译。默认提示词是英文，智能体的答复语言取 `config/profile.json` 里的 `language`。
+Herald **0.1.1** 仍处于早期：接口、SDK 和数据库结构在小版本之间可能变化。看板和服务端自己的提示信息目前是中文，界面文字还没有抽取出来做翻译。默认提示词是英文，智能体的答复语言取 `config/profile.json` 里的 `language`。
 
 ## 安全
 
@@ -94,13 +94,13 @@ Herald 由东南大学的 **Zhengming Zhang**（[montyzhang.com](https://montyzh
   author  = {Zhang, Zhengming},
   title   = {Herald: A Self-Hosted AI Agent Platform},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.1.1},
   url     = {https://github.com/jgwy/herald},
   license = {AGPL-3.0-only}
 }
 ```
 
-> Zhang, Z. (2026). *Herald: A self-hosted AI agent platform* (Version 0.1.0) [Computer software]. https://github.com/jgwy/herald
+> Zhang, Z. (2026). *Herald: A self-hosted AI agent platform* (Version 0.1.1) [Computer software]. https://github.com/jgwy/herald
 
 ## 许可证
 

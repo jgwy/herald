@@ -1,4 +1,4 @@
-FROM node:26.13.0-trixie-slim
+FROM node:26.15.0-trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv git curl ripgrep jq unzip zip pandoc poppler-utils fonts-noto-cjk ca-certificates bash build-essential libreoffice-writer libreoffice-impress libreoffice-calc tesseract-ocr tesseract-ocr-chi-sim ghostscript openssh-client rsync sshpass && rm -rf /var/lib/apt/lists/*
 # Build from the repository root: docker build -t herald-worker:0.1.0 -f image/Dockerfile .
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/uv

@@ -53,7 +53,7 @@ A minimal file (`config/profile.example.json`):
 | `github.orgs` | `[]` | Organisations the organisation token may act in (named in the tool description). |
 | `github.orgSpaces` | unset | `{"<org>": ["<space id>", …]}`: members of those company scenes may read the organisation's private repositories (where member work is on), also in Q&A. |
 | `github.orgTokenFile` | unset | Older file name of the organisation token under `<data>/secrets/`; used only when `secrets/github-token-org` does not exist. |
-| `gitlab.host` | `""` | Company GitLab host (`gitlab.example.com`) or URL. Default address of the dashboard GitLab connection, target of the SSH git forward (`git_remote`), and the host probed through `network.intranetProxy` three minutes after start. |
+| `gitlab.host` | `""` | Company GitLab host (`gitlab.example.com`) or URL. Default address of the dashboard GitLab connection, target of the SSH git forward (`git_remote`), and the host probed through `network.intranetProxy` (see `network.intranetCheckMinutes`). |
 | `gitlab.label` | `GitLab` | Display name of GitLab in messages and tool descriptions. |
 | `gitlab.scene` | `""` | A company scene id whose connection page always shows the GitLab card. |
 | `gitlab.note` | `""` | Passed to task processes with the profile; the current core prompts do not use it. |
@@ -67,7 +67,9 @@ GitHub tokens are files: `<data>/secrets/github-token` (fine-grained, personal) 
 | `network.intranetHosts` | `[]` | Domains reachable only from the company network, e.g. `["corp.example.com"]`; each matches itself and its subdomains. Allowed even when they resolve to private addresses, and routed through `intranetProxy`. Read-only for tasks. |
 | `network.intranetProxy` | `""` | HTTP proxy into the company network (e.g. a container running a VPN client), `http://192.0.2.10:8888`. Empty: no intranet routing. |
 | `network.companyHosts` | `[]` | Company domains allowed even on private addresses and writable by server-side tools, but reached directly, not through the intranet proxy. |
-| `network.vpnName`, `network.vpnContainer` | `""` | Names used in the warning raised when the intranet probe fails after start ("check whether the VPN in `<vpnContainer>` is connected"). |
+| `network.vpnName`, `network.vpnContainer` | `""` | Names used in the warning raised when the intranet probe fails ("check whether the VPN in `<vpnContainer>` is connected"). |
+| `network.intranetCheckMinutes` | `15` | How often `gitlab.host` is fetched through `intranetProxy` (first check three minutes after start). The owner is told once when it stops answering and once when it is back. |
+| `network.intranetRepair` | `[]` | Optional command (argv array, run on the host) tried once when the check fails, e.g. a script that switches a VPN client back on; its last output line goes into the event. Empty: only warn. |
 | `network.ownerWrite` | `false` | Opt-in owner-write egress; see below. |
 
 `deploy/egress/run.sh` reads `intranetHosts`, `intranetProxy`, `companyHosts` and `ownerWrite` from the profile and passes them to the proxy containers as `INTRANET_HOSTS`, `INTRANET_PROXY`, `COMPANY_HOSTS`, `OWNER_WRITE` (environment variables of the same names override them). Re-run it after a change.

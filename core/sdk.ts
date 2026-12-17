@@ -34,7 +34,7 @@ export type {Audience, CliTier} from './access/index.ts';
 // ---- tasks, messages, knowledge, files
 export {recorded} from './tasks/operations.ts';
 export {taskCreate, kick, brokerURL} from './tasks/scheduler.ts';
-export {enqueue, ownerDestination, tokenStats} from './conversation/collab.ts';
+export {enqueue, ownerDestination, notifyOwner, tokenStats} from './conversation/collab.ts';
 /** enqueue(…, {rich}): the same message in structured form, shown as a card where the channel can (people only). */
 export type {RichMessage} from './channel.ts';
 export {receiptReminder} from './conversation/conversation.ts';
@@ -69,5 +69,5 @@ export {choiceKind, choiceState, choicesOf} from './conversation/choices.ts';
 export type {Choice} from './conversation/choices.ts';
 export {isOwnerDestination, record, registerChat} from './conversation/collab.ts';
 export type {Inbound} from './conversation/collab.ts';
-export {restartConnectors} from './conversation/connectors.ts';
+export {restartConnectors, redrawSent} from './conversation/connectors.ts';
 export {localIso} from './profile.mjs';

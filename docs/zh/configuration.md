@@ -53,7 +53,7 @@
 | `github.orgs` | `[]` | 组织令牌可以操作的组织（写进工具说明）。 |
 | `github.orgSpaces` | 未设置 | `{"<组织>": ["<场景 id>", …]}`：这些公司场景的成员（在开了成员办事的地方）可以读该组织的私有仓库，问答里也可以。 |
 | `github.orgTokenFile` | 未设置 | 组织令牌在 `<数据目录>/secrets/` 下的旧文件名；只在 `secrets/github-token-org` 不存在时使用。 |
-| `gitlab.host` | `""` | 公司 GitLab 的主机名（`gitlab.example.com`）或地址。看板 GitLab 连接的默认地址、SSH Git 转发（`git_remote`）的目标，也是启动三分钟后经 `network.intranetProxy` 探测的主机。 |
+| `gitlab.host` | `""` | 公司 GitLab 的主机名（`gitlab.example.com`）或地址。看板 GitLab 连接的默认地址、SSH Git 转发（`git_remote`）的目标，也是经 `network.intranetProxy` 定期探测的主机。 |
 | `gitlab.label` | `GitLab` | GitLab 在消息和工具说明里的显示名。 |
 | `gitlab.scene` | `""` | 一个公司场景 id，它的连接页总会显示 GitLab 卡片。 |
 | `gitlab.note` | `""` | 随 profile 传给任务进程；目前核心提示词没有用到它。 |
@@ -67,7 +67,9 @@ GitHub 令牌是文件：`<数据目录>/secrets/github-token`（细粒度，个
 | `network.intranetHosts` | `[]` | 只能从公司内网访问的域名，如 `["corp.example.com"]`；每项匹配该域名及其子域名。即使解析到内网地址也允许访问，并经 `intranetProxy` 出去。对任务只读。 |
 | `network.intranetProxy` | `""` | 通往公司内网的 HTTP 代理（例如跑着 VPN 客户端的容器），如 `http://192.0.2.10:8888`。为空则不走内网。 |
 | `network.companyHosts` | `[]` | 公司域名：即使解析到内网地址也允许访问，服务端工具可以写，但直连、不经内网代理。 |
-| `network.vpnName`、`network.vpnContainer` | `""` | 启动后内网探测失败时，提醒里用的名字（「请检查 `<vpnContainer>` 的 VPN 是否已连接」）。 |
+| `network.vpnName`、`network.vpnContainer` | `""` | 内网探测失败时，提醒里用的名字（「请检查 `<vpnContainer>` 的 VPN 是否已连接」）。 |
+| `network.intranetCheckMinutes` | `15` | 经 `intranetProxy` 访问 `gitlab.host` 的间隔（启动三分钟后第一次）。连不上时提醒本人一次，恢复后再说一次。 |
+| `network.intranetRepair` | `[]` | 可选的修复命令（argv 数组，在主机上运行），检查失败时先试一次，例如把 VPN 客户端重新打开的脚本；它输出的最后一行写进事件。为空则只提醒。 |
 | `network.ownerWrite` | `false` | 主人写入出口，默认关闭；见下文。 |
 
 `deploy/egress/run.sh` 从 profile 读出 `intranetHosts`、`intranetProxy`、`companyHosts`、`ownerWrite`，以 `INTRANET_HOSTS`、`INTRANET_PROXY`、`COMPANY_HOSTS`、`OWNER_WRITE` 传给代理容器（同名环境变量可以覆盖）。改完要重新运行它。

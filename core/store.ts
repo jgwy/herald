@@ -82,6 +82,9 @@ addColumns('tasks', [
  ['session_key', 'TEXT'],
  ['pending_schedule', 'TEXT'],
  ['usage', 'TEXT'],
+ // Last broker call of the running attempt (liveness patrol) and when that attempt started (run limit).
+ ['heartbeat_at', 'TEXT'],
+ ['run_started', 'TEXT'],
  // Which process drives a running task, so a restarted control service can re-attach to it instead of stopping it.
  ['driver_pid', 'INTEGER'],
  // Absolute deadline of the current CLI attempt, retained across service restarts.
@@ -242,8 +245,8 @@ export function event(kind: string, message: string, space: string | null = null
 
 const collabDefaults = {
  aliases: [...new Set([AGENT, OWNER, profile.owner.nickname, ...(profile.owner.aliases || [])].filter(Boolean))], implicitReplies: true, ambientMinutes: 10, ambientDailyMax: 30, episodeMinutes: 30, pollSeconds: 90,
- maxParallel: 4, botRepliesPerHour: 8, contextMessages: 20, rotateTokens: 60000, ackEmoji: 'GLANCE', okEmoji: 'Get', socialEmoji: 'OBSESSED', qaEffort: 'low',
- workEffort: 'medium', maxOutputTokens: 6000, compactMinutes: 50, compactMinTokens: 30000,
+ maxParallel: 4, botRepliesPerHour: 20, contextMessages: 20, rotateTokens: 150000, ackEmoji: 'GLANCE', okEmoji: 'Get', socialEmoji: 'OBSESSED', qaEffort: 'low',
+ workEffort: 'medium', maxOutputTokens: 16000, compactMinutes: 50, compactMinTokens: 30000,
 };
 export const collabSettings = () => {
  return {...collabDefaults, ...getSetting('collab', {})};

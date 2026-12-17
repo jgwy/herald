@@ -46,13 +46,29 @@ export function claudeStatus() {
 
 // "You've hit your 5-hour limit · resets 2am (<zone>)" / "resets 3:30pm" → ISO time two minutes after the next such
 // moment (configured time zone, which is also the zone the Claude process runs in).
-export function usageReset(err: string) {
- const m = /hit your .*limit.*resets\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i.exec(err);
+// "You've hit your limit · resets 6am (Asia/Shanghai)" (5-hour window) or, for the weekly limit,
+// "You've hit your weekly limit · resets Dec 12, 6am (Asia/Shanghai)". The weekly form carries a date; without it in
+// the pattern a weekly limit was not recognised at all (12-10: no failover to the next harness for a day).
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const RESET_RE = /hit your .*limit.*resets\s+(?:([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i;
+export function usageReset(err: string, nowMs = Date.now()) {
+ const m = RESET_RE.exec(err);
  if (!m) return null;
- const h = Number(m[1]) % 12 + (m[3].toLowerCase() === 'pm' ? 12 : 0), min = Number(m[2] || 0);
- const [y, mo, d] = localTime(new Date(), 10).split('-').map(Number);
- let t = Date.UTC(y, mo - 1, d, h, min) - tzOffset() * 60e3 + 120e3;
- if (t <= Date.now()) t += 86400e3;
+ const [, mon, day, hour, minute, half] = m;
+ const h = Number(hour) % 12 + (half.toLowerCase() === 'pm' ? 12 : 0), min = Number(minute || 0);
+ const [y, mo, d] = localTime(new Date(nowMs), 10).split('-').map(Number);
+ const month = mon ? MONTHS.indexOf(mon.toLowerCase()) : -1;
+ if (mon && month < 0) return null;
+ const at = (year: number, monthIndex: number, date: number) => Date.UTC(year, monthIndex, date, h, min) - tzOffset() * 60e3 + 120e3;
+ let t: number;
+ if (month >= 0) {
+  t = at(y, month, Number(day));
+  // "resets Jan 2" seen in late December is next year.
+  if (t < nowMs - 86400e3) t = at(y + 1, month, Number(day));
+ } else {
+  t = at(y, mo - 1, d);
+  if (t <= nowMs) t += 86400e3;
+ }
  return new Date(t).toISOString();
 }
 
@@ -93,6 +109,7 @@ const harness = defineHarness({
  },
  // Claude keeps its own session per conversation (sealed in control/claude-sessions); a new generation has none and
  // gets the hand-over of earlier answers like any executor.
+ nativeMemory: true,
  hasSession: (_home, key) => existsSync(join(root, 'control', 'claude-sessions', key + '.sealed')),
  limitReset: (err, lastSaid) => usageReset(err) || usageReset(lastSaid),
  refused: err => /safeguards flagged/i.test(err),

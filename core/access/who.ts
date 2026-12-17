@@ -98,3 +98,17 @@ export function activeCliTier(id: string | null): CliTier | null {
  return row ? tierOf(row) : null;
 }
 export const tierOfUser = (id: string | null): CliTier => activeCliTier(id) ?? 'visitor';
+
+/** The CLI account linked to a chat sender (cli_links), or null. */
+export function linkedCliAccount(origin: any): {id: string, name: string, role: string} | null {
+ if (!origin?.platform || !origin?.senderId || origin.cli) return null;
+ try {
+  return (db.prepare("SELECT u.id,u.name,u.role FROM cli_links l JOIN cli_users u ON u.id=l.user_id WHERE l.platform=? AND l.app_id=? AND l.sender_id=? AND u.status='active'")
+   .get(origin.platform, origin.appId || '', origin.senderId) as any) || null;
+ } catch { return null; }
+}
+/** Where a CLI account's person is on chat (cli_links): "platform/app · open id" lines. */
+export function linkedChatIdentities(userId: string | null): any[] {
+ if (!userId) return [];
+ try { return db.prepare('SELECT platform,app_id,sender_id FROM cli_links WHERE user_id=?').all(userId) as any[]; } catch { return []; }
+}

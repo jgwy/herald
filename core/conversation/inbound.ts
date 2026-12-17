@@ -9,22 +9,19 @@ import {db, root, credential, event, now, collabSettings} from '../store.ts';
 import {AGENT, OWNER} from '../profile.mjs';
 import {
  record, chatContext, enqueue, ownerCommand, decide, approvalWords, rejectWords, agentBudgetOk, sessionBase, trivial, trivialKind,
- markHandled, type Inbound,
+ markHandled, notifyOwner, type Inbound,
 } from './collab.ts';
 import {taskCreate} from '../tasks/scheduler.ts';
 import {announceRequest, answerQuestion, startGranted} from '../broker/desk.ts';
 import {decideApproval} from '../access/approvals.ts';
 import {choiceKinds} from './choices.ts';
 import {globalGroupAllowed, isSupervisor, memberWork} from '../access/index.ts';
+import {APPROVAL_CODE, APPROVAL_QUOTED, DECIDE_PLAIN, DECIDE_TASK} from './owner-commands.ts';
 import type {Channel, Received} from '../channel.ts';
 
 // The owner's one-line answer to an operation approval: "批准 ab12cd" with the code, or a bare yes/no quoted under the request.
-const APPROVAL_CODE = /^(批准|同意|通过|ok|approve|approved|yes|拒绝|不同意|驳回|reject|rejected|deny|no)\s*#?([0-9a-f]{6})\s*[。.!！]?$/i;
-const APPROVAL_QUOTED = /^(批准|同意|通过|可以|ok|好|approve|approved|yes|拒绝|不同意|驳回|不行|reject|rejected|deny|no)\s*[。.!！]?$/i;
 const APPROVAL_NO = /^(拒绝|不同意|驳回|不行|reject|deny|no\b)/i;
 // A bare yes/no in a chat (no quote, no code): only these plain words count there; 好 / ok / 可以 are everyday talk.
-const DECIDE_PLAIN = /^(批准|同意|拒绝|驳回|approve|reject)\s*[。.!！]?$/i;
-const DECIDE_TASK = /^(批准|同意|拒绝|驳回|approve|reject)\s*#?([0-9a-f]{8})\s*[。.!！]?$/i;
 const TASK_PREFIX = /^\/任务\s+/;
 
 /** The owner's "批准" to requests waiting in this very chat (and thread), or "批准 <task id>" anywhere.
@@ -42,6 +39,10 @@ function decideHere(plain: string, origin: any): string | null {
  decide(rows[0], yes);
  return `${yes ? '已批准' : '已拒绝'}：${rows[0].title}`;
 }
+
+/** The owner deciding in a group: an approval is acknowledged in words, a refusal only by the reaction on his message,
+ *  so nobody in the group reads "已拒绝" (owner 12-17). */
+const quietRefusal = (origin: any, yes: boolean) => !yes && !origin.isPrivate && !!origin.chatId;
 
 const NUDGE_WINDOW_MS = 10 * 60e3;
 /** A bare "@Herald" right after the sender's own unaddressed message means "answer that" (otherwise the question goes
@@ -119,8 +120,10 @@ export async function receive(channel: Channel, configSpace: string, config: any
  if (isOwner && repliedTo?.ref) {
   const t: any = db.prepare('SELECT * FROM tasks WHERE id=?').get(repliedTo.ref);
   if (t && repliedTo.kind === 'approval' && t.status === 'awaiting_approval' && (approvalWords.test(command) || rejectWords.test(command))) {
-   decide(t, approvalWords.test(command));
-   enqueue(origin, approvalWords.test(command) ? `已批准：${t.title}` : `已拒绝：${t.title}`, {kind: 'notice'});
+   const yes = approvalWords.test(command);
+   decide(t, yes);
+   if (quietRefusal(origin, yes)) void channel.react?.(c, m.messageId, collabSettings().okEmoji || 'Get');
+   else enqueue(origin, yes ? `已批准：${t.title}` : `已拒绝：${t.title}`, {kind: 'notice'});
    link(t.id);
    return;
   }
@@ -156,7 +159,7 @@ export async function receive(channel: Channel, configSpace: string, config: any
    try {
     const r = decideApproval(code ? code[2] : repliedTo.ref, yes);
     const after = r.followUp ? '\n申请它的任务已经结束，已开一轮接着执行，结果回到原来的对话。' : '';
-    enqueue(origin, `${yes ? '已批准' : '已拒绝'} ${r.id}：${r.summary.slice(0, 150)}${after}`, {kind: 'notice'});
+    if (!quietRefusal(origin, yes)) enqueue(origin, `${yes ? '已批准' : '已拒绝'} ${r.id}：${r.summary.slice(0, 150)}${after}`, {kind: 'notice'});
    } catch (e: any) { enqueue(origin, e.message, {kind: 'notice'}); }
    markHandled(row.id, 'reacted');
    void channel.react?.(c, m.messageId, collabSettings().okEmoji || 'Get');
@@ -164,7 +167,7 @@ export async function receive(channel: Channel, configSpace: string, config: any
   }
   const said = decideHere(plain, origin);
   if (said) {
-   enqueue(origin, said, {kind: 'notice'});
+   if (!quietRefusal(origin, !/^已拒绝/.test(said))) enqueue(origin, said, {kind: 'notice'});
    markHandled(row.id, 'reacted');
    void channel.react?.(c, m.messageId, collabSettings().okEmoji || 'Get');
    return;
@@ -182,38 +185,75 @@ export async function receive(channel: Channel, configSpace: string, config: any
   return;
  }
  const delegated = !isOwner && m.senderType !== 'app' && memberWork(space, m.chatId);
- const requested = TASK_PREFIX.test(command);
- const work = isOwner || requested || delegated;
- const prompt = requested ? command.replace(TASK_PREFIX, '') : command;
  const continued: any = repliedTo?.task_id && db.prepare('SELECT session_key,space_id FROM tasks WHERE id=?').get(repliedTo.task_id);
- const id = await taskCreate(
-  space, prompt.replace(/\s+/g, ' ').slice(0, 80), prompt, work ? 'work' : 'qa', delegated ? {...origin, delegated: true} : origin,
-  !work || isOwner || delegated, continued?.space_id === space ? continued.session_key : null,
- );
- link(id);
- channel.typing?.(c, origin);
- const granted = work && !isOwner && !delegated ? await startGranted(id, space) : '';
- if (granted) enqueue(origin, `按${OWNER}的预先授权「${granted}」直接开始（${id.slice(0, 8)}）。`, {taskId: id, kind: 'notice'});
- if (work && !isOwner && !delegated && !granted) {
-  enqueue(origin, `已记录请求，等待${OWNER}批准（${id.slice(0, 8)}）。`, {taskId: id, kind: 'notice'});
-  const where = chatContext(c.appId, m.chatId, now()).chatName || `${channel.appName}${m.isPrivate ? '私聊' : '群聊'}`;
-  const who = `${m.senderName || m.senderId}${m.senderType === 'app' ? '（agent）' : ''}`;
-  announceRequest(id, who, where, prompt, {space: configSpace, kind: channel.id, config: c});
- }
+ // React on arrival: waiting for the burst window to close first put the "seen" emoji 4–20 s late (12-11…17).
+ if (!implicit) void channel.react?.(c, m.messageId);
+ const linkOnly = (id: string) => db.prepare('UPDATE chat_messages SET task_id=? WHERE id=?').run(id, row.id);
+ const item: BurstItem = {command, origin, link: linkOnly, continued: continued?.space_id === space ? continued.session_key : null};
+ burstCollect(`${c.appId}:${m.chatId}:${m.threadId || ''}:${m.senderId}`, item, async (items) => {
+  const requested = items.some(i => TASK_PREFIX.test(i.command));
+  const work = isOwner || requested || delegated;
+  const prompt = items.map(i => i.command.replace(TASK_PREFIX, '')).join('\n\n');
+  const last = items[items.length - 1], at = last.origin;
+  const sessionKey = items.map(i => i.continued).find(Boolean) || null;
+  const id = await taskCreate(
+   space, prompt.replace(/\s+/g, ' ').slice(0, 80), prompt, work ? 'work' : 'qa', delegated ? {...at, delegated: true} : at,
+   !work || isOwner || delegated, sessionKey,
+  );
+  for (const i of items) i.link(id);
+  channel.typing?.(c, at);
+  const granted = work && !isOwner && !delegated ? await startGranted(id, space) : '';
+  if (granted) enqueue(at, `按${OWNER}的预先授权「${granted}」直接开始（${id.slice(0, 8)}）。`, {taskId: id, kind: 'notice'});
+  if (work && !isOwner && !delegated && !granted) {
+   enqueue(at, `已记录请求，等待${OWNER}批准（${id.slice(0, 8)}）。`, {taskId: id, kind: 'notice'});
+   const where = chatContext(c.appId, m.chatId, now()).chatName || `${channel.appName}${m.isPrivate ? '私聊' : '群聊'}`;
+   const who = `${m.senderName || m.senderId}${m.senderType === 'app' ? '（agent）' : ''}`;
+   announceRequest(id, who, where, prompt, {space: configSpace, kind: channel.id, config: c});
+  }
+ });
 }
 
-// Another agent's call over the hourly budget is not run, but it is not ignored in silence either (people take silent
-// drops for being ignored): the message gets the reaction, and the chat one short note an hour.
-const BUDGET_NOTE = `其他 agent 这一小时找 ${AGENT} 的次数已到上限，之后的 agent 消息先不处理，下个小时恢复；有急事请直接找人。`;
-const BUDGET_NOTE_SQL = "SELECT 1 FROM outbox WHERE kind='notice' AND body=? AND json_extract(origin,'$.chatId')=? AND created>? LIMIT 1";
+// Several messages in a row from one person in one chat (a few forwarded messages, a forward and then "处理一下", a file
+// and its instructions) become one task: it starts once that person has been quiet in the chat for BURST_QUIET_MS, at
+// most BURST_MAX_MS after the first. Owner 12-10: forwarding several messages started a task for each, most of which only
+// said they had handed their message to another. Held in memory: a restart in those seconds leaves the messages recorded
+// but unanswered, as any message that arrives while the service is down.
+const BURST_QUIET_MS = 5000;   // owner 12-17 (was 4 s / 20 s)
+const BURST_MAX_MS = 30000;
+export type BurstItem = {command: string, origin: any, link: (id: string) => void, continued: string | null};
+type Burst = {items: BurstItem[], first: number, timer?: any, start: (items: BurstItem[]) => Promise<void>};
+const bursts = new Map<string, Burst>();
+export function burstCollect(key: string, item: BurstItem, start: (items: BurstItem[]) => Promise<void>) {
+ let b = bursts.get(key);
+ if (!b) {
+  b = {items: [], first: Date.now(), start};
+  bursts.set(key, b);
+ }
+ b.items.push(item);
+ if (b.timer) clearTimeout(b.timer);
+ const buf = b;
+ const wait = Math.max(0, Math.min(BURST_QUIET_MS, buf.first + BURST_MAX_MS - Date.now()));
+ buf.timer = setTimeout(() => {
+  if (bursts.get(key) === buf) bursts.delete(key);
+  void buf.start(buf.items).catch(e => event('error', '连发消息合并失败：' + String(e?.message).slice(0, 200)));
+ }, wait);
+}
+
+// Another agent's call over the hourly budget (setting botRepliesPerHour, weighted by cost) is not run: a guard against
+// two agents answering each other in a loop. The message gets the reaction; the group hears nothing (12-17: the notice
+// in a group read as Herald announcing its own throttle mid-conversation), and the owner one private note per chat an hour,
+// so he can raise the limit if the exchange was one he wanted.
 const HOUR_MS = 3600e3;
+const BUDGET_EVENT = '其他 agent 的连续呼叫已达每小时上限，本条只记录不回复';
 function budgetDrop(channel: Channel, c: any, m: Inbound, row: any, origin: any, configSpace: string) {
- event('collab', '其他 agent 的连续呼叫已达每小时上限，本条只记录不回复', configSpace);
+ const since = new Date(Date.now() - HOUR_MS).toISOString();
+ const told = db.prepare("SELECT 1 FROM events WHERE kind='collab' AND message=? AND created>? LIMIT 1").get(`${BUDGET_EVENT}（${m.chatId}）`, since);
+ event('collab', `${BUDGET_EVENT}（${m.chatId}）`, configSpace);
  markHandled(row.id, 'budget');
  void channel.react?.(c, m.messageId);
- const since = new Date(Date.now() - HOUR_MS).toISOString();
- if (db.prepare(BUDGET_NOTE_SQL).get(BUDGET_NOTE, m.chatId, since)) return;
- enqueue(origin, BUDGET_NOTE, {kind: 'notice'});
+ if (told) return;
+ const where = chatContext(c.appId, m.chatId, now()).chatName || m.chatId;
+ notifyOwner(`群「${where}」里其他 agent（${m.senderName || m.senderId}）这一小时找 ${AGENT} 的次数到了上限，之后的 agent 消息先不处理，下个小时恢复。群里没有发提示。要放宽就说一声（设置 botRepliesPerHour，现在是 ${collabSettings().botRepliesPerHour}）。`);
 }
 
 // Appends the raw message to the scene's daily archive (spaces/<space>/archive/<date>.jsonl).
@@ -263,11 +303,7 @@ async function ambientFire(b: Buf) {
  if (db.prepare("SELECT 1 FROM tasks WHERE status IN ('queued','running') AND json_extract(origin,'$.chatId')=? LIMIT 1").get(chatId)) return;
  const recent: any = db.prepare("SELECT COUNT(*) n,MAX(created) last FROM tasks WHERE json_extract(origin,'$.chatId')=? AND json_extract(origin,'$.ambient')=1 AND created>?").get(chatId, since);
  if (recent.n >= s.ambientDailyMax) return;
- const gap = recent.last ? Date.parse(recent.last) + s.ambientMinutes * 60e3 - Date.now() : 0;
- if (gap > 0) {
-  for (const x of live) ambientCollect(b.space, b.channel, c, x.m, {id: x.rowId}, gap + 1000);
-  return;
- }
+ // No minimum gap between rounds (owner 12-17: when to speak is the model's call); the daily cap stays as a cost backstop.
  const last = humans[humans.length - 1].m;
  const globalGroup = !!b.channel.globalGroups && globalGroupAllowed(b.space, b.channel.id, c, chatId);
  const space = globalGroup ? 'private' : b.space;

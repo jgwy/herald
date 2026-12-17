@@ -24,7 +24,7 @@ import {worker, recorded, tracked} from '../context.ts';
 
 // owner_config actions served by ownerDesk (desk.ts).
 const DESK_ACTIONS = ['pending', 'task', 'answer', 'friend', 'executor', 'extension', 'secret', 'op', 'grant', 'settings', 'wakes'];
-const OWNER_RULES_KEPT = 80;
+const OWNER_RULES_KEPT = 120;   // owner 12-17 (was 80); merged and pruned daily (maintenance.ts tidyRules)
 /** A new rule reaches the tasks already under way in its scope with their next tool result: a task's rules are fixed
  *  when its run starts, and otherwise a running task keeps doing what a new rule just forbade. */
 function tellRunning(rule: any, from: string) {
@@ -42,7 +42,7 @@ function tellRunning(rule: any, from: string) {
 const PENDING_APPROVALS_SQL = "SELECT substr(id,1,8) id,space_id,title,created FROM tasks WHERE status='awaiting_approval' ORDER BY created DESC LIMIT 20";
 
 const SHELL_MAX_COMMAND_CHARS = 100000;
-const SHELL_MAX_SECONDS = 300;
+const SHELL_MAX_SECONDS = 1800;   // owner 12-17 (was 300): long work still belongs in a background job
 const SHELL_MAX_BUFFER = 4 * 1024 * 1024;
 
 // PATH inside the task's container: the extensions' extra paths first, then the image's own, without duplicates.
@@ -142,12 +142,22 @@ export function toolsRoutes(broker: FastifyInstance) {
    const text = String(b.text || '').trim().slice(0, 600);
    if (!text) return reply.code(400).send({error: '规则内容为空'});
    const rules = getSetting('ownerRules', []) || [];
-   const r = {id: randomBytes(3).toString('hex'), scope: scopeOf(String(b.scope || 'company')), text, created: now(), task: w.task_id};
-   rules.push(r);
-   setSetting('ownerRules', rules.slice(-OWNER_RULES_KEPT));
-   event('auth', `本人新增长期规则（${r.scope}）：${text.slice(0,120)}`, space, w.task_id);
+   // replaces: the ids this rule merges. It takes their scope (the daily tidy runs in the private space, where
+   // scopeOf would turn a company's or a chat's rule into a private one: code audit 12-17) and they go in the same step.
+   const replaces = (Array.isArray(b.replaces) ? b.replaces : []).map(String);
+   const merged = rules.filter((r: any) => replaces.includes(r.id));
+   if (replaces.length && merged.length !== replaces.length) return reply.code(400).send({error: 'replaces 里有不存在的规则编号'});
+   const scopes = [...new Set(merged.map((r: any) => r.scope))];
+   if (scopes.length > 1) return reply.code(400).send({error: '只能合并范围相同的规则'});
+   const left = rules.filter((r: any) => !replaces.includes(r.id));
+   // Full: say so instead of dropping the oldest rule unseen.
+   if (left.length >= OWNER_RULES_KEPT) return reply.code(409).send({error: `长期规则已满 ${OWNER_RULES_KEPT} 条：先合并（replaces）或删除旧的`});
+   const r = {id: randomBytes(3).toString('hex'), scope: scopes[0] || scopeOf(String(b.scope || 'company')), text, created: now(), task: w.task_id};
+   left.push(r);
+   setSetting('ownerRules', left);
+   event('auth', `本人${replaces.length ? `合并 ${replaces.length} 条为` : '新增'}长期规则（${r.scope}）：${text.slice(0,120)}`, space, w.task_id);
    const told = tellRunning(r, w.task_id);
-   return {ok: true, rule: r, toldRunning: told};
+   return {ok: true, rule: r, replaced: replaces.length, toldRunning: told};
   }
   if (b.action === 'rule_remove') {
    const rules = getSetting('ownerRules', []) || [], left = rules.filter((r: any) => r.id !== b.id);

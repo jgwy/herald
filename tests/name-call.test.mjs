@@ -40,4 +40,10 @@ test('the owner calling the agent by name is heard; others naming him still are'
  const {profile} = await import('../core/profile.mjs');
  const held = outboundProblems(group, '底层模型是 DeepSeek', '').length > 0;
  assert.equal(held, !!profile.privacy?.hideSelf);
+ // A short self-name used as a label for what runs (12-11: "<harness> 蜂群 · 第 4 报" went to a company group).
+ const name = (profile.privacy?.selfNames || []).find(n => !/\s/.test(n));
+ if (profile.privacy?.hideSelf && name) {
+  assert.ok(outboundProblems(group, `09:00 进展（${name} 蜂群 · 第 4 报）`, '').length > 0);
+  assert.deepEqual(outboundProblems(group, `${name}s 的发票已经开好了`, ''), []);
+ }
 });

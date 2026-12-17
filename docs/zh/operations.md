@@ -55,7 +55,7 @@ docker build -t herald-worker:0.1.0 --build-arg BASE=herald-worker:pre-2026-12-0
 ### 本机快照
 
 - 每天按 profile 时区 03:00 之后、没有任务运行时自动生成，也可以在看板「系统 → 备份与服务」里手动生成。
-- 写到 `<数据目录>/snapshots/`，成对出现：`herald-<标签>.sqlite` + `herald-<标签>.tar.gz`。保留最近 30 份数据库和最近 2 份文件归档。
+- 写到 `<数据目录>/snapshots/`，成对出现：`herald-<标签>.sqlite` + `herald-<标签>.tar.gz`。保留最近 7 份数据库和最近 2 份文件归档。会话文件夹只归档会话记忆（顶层 50 MB 以内的文件和 `trace`、`harness`、`codex` 目录），任务在里面留下的临时内容（home、工作区、克隆的仓库、构建产物）不进归档；闲置 14 天的会话（相关任务 14 天没有变化，也没有排队、运行、定时、待批准或暂停中的）每天 04:00 后清掉这些临时内容，会话记忆保留。
 - 归档跳过 `spaces/*/` 里可以重建的东西（`.cache`、`node_modules`、`site-packages`、`__pycache__`、`.uvcache`、`uvcache`、`ms-playwright`），以低优先级用 `pigz -p 2` 压缩。
 - 剩余空间不足「上一份归档大小 × 1.3 + max(10 GB, 磁盘的 5%)」时跳过文件归档（数据库快照照常完成），并记一条 `error` 事件。
 - 快照不含主密钥和 `secrets/`（文件型 Git 凭据），要另外保存。

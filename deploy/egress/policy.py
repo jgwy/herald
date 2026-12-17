@@ -190,7 +190,8 @@ class Egress:
                 ctx.log.info(f"owner-write {task[:8]} {req.method} {req.pretty_host}{req.path[:120]}")
         elif req.method not in READ and not git_fetch and not (WRITE_OK and known(req.pretty_host.lower())):
             return deny(flow, "read-only: submitting forms or data to external sites is not allowed"
-                        + ("" if not OWNER_MODE else " (owner-write needs this task's proxy credential from its own container)"))
+                        + ("" if not OWNER_MODE else " (owner-write needs this task's proxy credential from its own container)")
+                        + ". To be allowed: the owner grants it (owner_config action=grant op=add what=[\"write:web\"], this chat, the askers); his own work requests can already write.")
         if INTRANET_PROXY and INTRANET and INTRANET.search(req.pretty_host.lower()):
             flow.server_conn.via = INTRANET_PROXY
 

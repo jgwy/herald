@@ -19,10 +19,10 @@ export function saveCheckpoint(taskId: string, executor: string, kind: string, t
 
 /** What a (re)started task needs to continue: its own records, operations, earlier turns of the conversation and what
  *  extensions add (e.g. its cloud jobs). */
-export function continuity(t: any, key: string) {
+export function continuity(t: any, sessionKey: string) {
  const records = db.prepare('SELECT id,executor,kind,substr(text,1,500) preview,created FROM checkpoints WHERE task_id=? ORDER BY id DESC LIMIT 40').all(t.id).reverse();
  const operations = db.prepare('SELECT id,tool,status FROM operations WHERE task_id=?').all(t.id);
- const base = String(t.session_key || '').replace(/-g\d+$/, '');
+ const base = String(t.session_key || '').replace(/-r\d+$/, '').replace(/-g\d+$/, '');
  const origin = JSON.parse(t.origin || '{}');
  // Earlier turns in the same conversation; for groups only those whose content was fit for the group.
  const earlier = base
@@ -32,7 +32,7 @@ export function continuity(t: any, key: string) {
   : [];
  const previous = earlier.filter(p => ownerSeat(origin) || disclosable(p, origin)).map(({taint, origin, ...p}: any) => p);
 
- const file = join(root, 'spaces', t.space_id, 'sessions', key, 'continuity.json');
+ const file = join(root, 'spaces', t.space_id, 'sessions', sessionKey, 'continuity.json');
  mkdirSync(join(file, '..'), {recursive: true, mode: 0o750});
  let recent: any = {};
  if (existsSync(file)) {

@@ -2,11 +2,17 @@
 # any added by hand) and only brings the harness packages (lark-cli and the like) to package-lock.json and the Debian
 # packages to their security updates.
 # Build: docker tag herald-worker:0.1.0 herald-worker:pre-<date>; docker build -t herald-worker:0.1.0 \
-#        --build-arg BASE=herald-worker:pre-<date> -f image/Dockerfile.update .   (from the repository root)
+#        --build-arg BASE=herald-worker:pre-<date> [--build-arg NODE_VERSION=26.15.0] -f image/Dockerfile.update .   (from the repository root)
 ARG BASE=herald-worker:0.1.0
 FROM ${BASE}
 USER root
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends curl xz-utils ca-certificates && rm -rf /var/lib/apt/lists/*
+# Node itself, when NODE_VERSION is given (a security release without rebuilding from the base image): the official
+# tarball, checked against its published SHA-256, unpacked over /usr/local like the node image's own install.
+ARG NODE_VERSION=
+RUN if [ -n "$NODE_VERSION" ]; then set -e; cd /tmp; f=node-v$NODE_VERSION-linux-x64.tar.xz; \
+  curl -fsSLO https://nodejs.org/dist/v$NODE_VERSION/$f; curl -fsSL https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt | grep " $f\$" | sha256sum -c -; \
+  tar -xJf $f -C /usr/local --strip-components=1 --no-same-owner; rm $f; node -v; fi
 WORKDIR /opt/worker
 COPY image/package.json image/package-lock.json ./
 RUN rm -rf node_modules && npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
