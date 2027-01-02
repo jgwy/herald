@@ -1,0 +1,7 @@
+{
+ "name": "opencode",
+ "version": "1.0.0",
+ "description": "OpenCode CLI，任务容器里运行（支持 opencode run JSON 流和 opencode acp），模型调用经控制服务中转计费。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

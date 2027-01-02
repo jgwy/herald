@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+cd "${HERALD_CHECK_ROOT:-$here/..}"
+exec node "$here/check.mjs" "$@"

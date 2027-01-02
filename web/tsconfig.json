@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "paths": {"@herald/sdk/web": ["./sdk.ts"], "@herald/web-sdk": ["./sdk.ts"]},
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "strict": true
+  },
+  "include": [
+    "./**/*.ts",
+    "./**/*.tsx",
+    "../channels/*/web/**/*.ts",
+    "../channels/*/web/**/*.tsx",
+    "../harnesses/*/web/**/*.ts",
+    "../harnesses/*/web/**/*.tsx",
+    "../examples/*/web/**/*.ts",
+    "../examples/*/web/**/*.tsx",
+    "../extensions/*/web/**/*.ts",
+    "../extensions/*/web/**/*.tsx"
+  ],
+  "exclude": [
+    "vite.config.ts"
+  ]
+}

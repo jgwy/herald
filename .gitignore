@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env*
+!deploy/.env.example
+data/
+*.sqlite*
+*.key
+*.tar*
+.DS_Store
+# Generated runtime directories (created by npm run init / scripts/fetch-skills or user deployments).
+/config/
+/extensions/
+/skills/
+
+# Local SDK build output
+/sdk-packages/

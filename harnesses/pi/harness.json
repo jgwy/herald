@@ -1,0 +1,7 @@
+{
+ "name": "pi",
+ "version": "1.0.0",
+ "description": "Pi Coding Agent CLI，任务容器里运行（支持 pi --mode rpc 与 pi --mode json），模型调用经控制服务中转计费。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

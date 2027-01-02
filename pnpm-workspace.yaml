@@ -1,0 +1,12 @@
+allowBuilds:
+  protobufjs: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.97.0
+  - '@larksuiteoapi/node-sdk@1.79.0'
+
+packages:
+  - extensions/*
+sharedWorkspaceLockfile: false
+
+overrides:
+  '@fastify/static@11.0.0>glob': '15.0.20'

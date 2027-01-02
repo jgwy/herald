@@ -1,0 +1,11 @@
+{
+  "name": "team-portal",
+  "version": "1.0.0",
+  "description": "Team portal",
+  "herald": "~0.2.2",
+  "requiresSdk": [
+    "team.tasks",
+    "chat.shared",
+    "i18n"
+  ]
+}

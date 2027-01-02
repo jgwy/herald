@@ -1,0 +1,7 @@
+{
+ "name": "feishu",
+ "version": "1.0.0",
+ "description": "飞书机器人通道",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

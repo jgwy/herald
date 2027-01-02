@@ -1,0 +1,57 @@
+{
+  "name": "herald",
+  "version": "0.2.4",
+  "description": "Self-hosted agent harness: scheduler, broker, containerised executors (Claude Code, Codex, Antigravity), Feishu, QQ and WeChat connectors, CLI and dashboard.",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#herald/sdk": "./core/sdk.ts",
+    "#herald/bootstrap": "./core/bootstrap.ts"
+  },
+  "scripts": {
+    "dev": "vite -c web/vite.config.ts",
+    "init": "node scripts/init.mjs",
+    "sdk": "node scripts/sdk.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "build": "node scripts/build.mjs",
+    "start": "node core/main.ts",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/rate-limit": "11.3.1",
+    "@fastify/static": "11.0.0",
+    "@larksuiteoapi/node-sdk": "1.79.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "fastify": "5.12.10",
+    "lucide-react": "1.97.0",
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "author": "Zhengming Zhang",
+  "homepage": "https://github.com/jgwy/herald",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwy/herald.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwy/herald/issues"
+  }
+}

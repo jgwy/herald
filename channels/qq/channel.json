@@ -1,0 +1,7 @@
+{
+ "name": "qq",
+ "version": "1.0.0",
+ "description": "QQ 机器人通道",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

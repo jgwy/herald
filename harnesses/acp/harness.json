@@ -1,0 +1,7 @@
+{
+ "name": "acp",
+ "version": "1.0.0",
+ "description": "通用 ACP（Agent Client Protocol）v1 执行器，可通过 stdio 驱动任意兼容 ACP 的智能体。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

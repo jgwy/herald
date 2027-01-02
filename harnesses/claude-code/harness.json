@@ -1,0 +1,7 @@
+{
+ "name": "claude-code",
+ "version": "1.0.0",
+ "description": "Anthropic Claude Code（账号订阅），服务器上运行，任务容器作 shell。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

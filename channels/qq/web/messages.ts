@@ -1,0 +1,17 @@
+export default {
+  description: ["{agent} uses this official QQ bot to send and receive messages.", "{agent} 以这个 QQ 官方机器人收发消息。"],
+  saved: ["QQ bot saved", "QQ 机器人已保存"],
+  ownerId: ["Your QQ OpenID", "本人 QQ OpenID"],
+  ownerHint: ["You can leave this blank. Save, generate a linking code, then send it to the bot in a private QQ chat.", "通常不用手填：保存后生成绑定码，在 QQ 私聊机器人发送即可自动绑定。"],
+  enable: ["Enable the bot and receive messages", "启用机器人并接收消息"],
+  save: ["Save", "保存"],
+  linkOwner: ["Link your QQ account", "绑定本人 QQ"],
+  linked: ["Linked", "已绑定"],
+  unlinked: ["Not linked", "未绑定"],
+  instructions: ["Send “绑定 {code}” to the bot in a private QQ chat within {minutes} minutes.", "在 QQ 里私聊机器人发送「绑定 {code}」，{minutes} 分钟内有效。"],
+  switchAccount: ["Generate a new code to link another account.", "需要换绑时重新生成绑定码。"],
+  linkHint: ["Generate a code and send it to the bot in a private QQ chat.", "生成绑定码后在 QQ 私聊里发给机器人。"],
+  generate: ["Generate linking code", "生成绑定码"],
+  appId: ["App ID", "应用 ID（App ID）"],
+  appSecret: ["App Secret", "应用密钥（App Secret）"],
+} as const;

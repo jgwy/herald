@@ -1,0 +1,9 @@
+# Worker images build from the repository root. Only send their declared inputs.
+**
+!core/profile.mjs
+!prompts/*.mjs
+!deploy/skills-manifest.example.json
+!deploy/worker/Dockerfile*
+!deploy/worker/*.mjs
+!deploy/worker/*package*.json
+!deploy/worker/requirements*.lock

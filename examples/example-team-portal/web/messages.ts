@@ -1,0 +1,17 @@
+export default {
+  title: ["Team Portal", "团队门户"],
+  subtitle: ["Reference workspace portal page provided by an opt-in extension.", "这是由可选扩展提供的工作空间门户示例。"],
+  announcements: ["Announcements", "公告"],
+  timezone: ["Timezone", "时区"],
+  spaces: ["Active spaces", "活跃空间"],
+  empty: ["No announcements yet", "暂无公告"],
+  send: ["Send", "在聊天中发送"],
+  example: ["/portal Welcome team", "/portal 欢迎加入团队"],
+  store: ["in chat to store an announcement in the plugin table.", "，即可在扩展的数据表中保存一条公告。"],
+  tagline: ["Team Workspace Portal", "团队工作空间门户"],
+  home: ["Home", "首页"],
+  portal: ["Portal", "门户"],
+  publish: ["Publish your first portal announcement", "发布第一条门户公告"],
+  hint: ["Use the /portal command in chat to post a workspace welcome message.", "在聊天中使用 /portal 命令发布工作空间欢迎消息。"],
+  open: ["Open Portal", "打开门户"],
+} as const;

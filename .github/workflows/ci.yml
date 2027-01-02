@@ -1,0 +1,147 @@
+name: CI
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main, 'v*']
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: Build the full Worker image and test sandbox isolation
+        type: boolean
+        default: false
+      benchmarks:
+        description: Run cross-architecture capacity measurements
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    name: Change scope and affected docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.plan.outputs.docs_only }}
+      worker: ${{ steps.plan.outputs.worker }}
+      dependencies: ${{ steps.plan.outputs.dependencies }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: plan
+        env:
+          CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BUILD_WORKER: ${{ inputs.worker }}
+        run: scripts/check plan
+      - name: Check bilingual Markdown, local links, headings and assets
+        if: steps.plan.outputs.docs == 'true'
+        run: scripts/check docs
+
+  linux:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.benchmarks && '["ubuntu-24.04","ubuntu-24.04-arm"]' || '["ubuntu-24.04"]') }}
+    name: Integration · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install the pinned toolchain
+        id: deps
+        run: |
+          npm install -g npm@12.2.3 --ignore-scripts --no-fund --no-audit
+          pnpm install --frozen-lockfile
+      - name: Types, boundaries, syntax, egress, core suites and Linux integration
+        run: scripts/check types boundaries syntax egress permissions runtime sdk build
+      - name: Install, compile and run all three archives offline
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: scripts/check packages
+      - name: Clean browser, desktop and mobile
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && runner.arch == 'X64' }}
+        run: scripts/check browser
+      - name: Dependency advisories for changed locks
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' && needs.scope.outputs.dependencies == 'true' && runner.arch == 'X64' }}
+        run: |
+          status=0
+          pnpm audit --audit-level=high || status=1
+          npm --prefix deploy/worker audit --audit-level=high || status=1
+          exit "$status"
+      - name: Cross-architecture burst, team and memory measurements
+        if: inputs.benchmarks
+        run: |
+          scripts/check bench
+          node tests/start-pool.bench.mjs 11 4 38 8
+          node tests/team-auth.bench.mjs
+          node tests/task-events.bench.mjs
+          HERALD_LOW_MEMORY=1 node --optimize-for-size --max-semi-space-size=2 tests/dashboard.bench.mjs
+          node tests/idle-memory.bench.mjs --low-memory --headless --instances=10 --restart
+          node tests/idle-memory.bench.mjs --low-memory --headless --instances=10 --compile-cache
+      - name: Retain manually requested archives
+        if: github.event_name == 'workflow_dispatch' && runner.arch == 'X64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: herald-sdk-${{ github.sha }}
+          path: sdk-packages/*.tgz
+          retention-days: 7
+          if-no-files-found: error
+
+  worker:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.worker == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Build and exercise the non-root Worker without external network access
+        run: |
+          docker build -f deploy/worker/Dockerfile -t worker:ci .
+          deploy/check-worker.sh worker:ci
+          node tests/worker-capacity.integration.mjs worker:ci
+
+  verify:
+    needs: [scope, linux, worker]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every selected environment
+        env:
+          PLAN: ${{ needs.scope.result }}
+          DOCS_ONLY: ${{ needs.scope.outputs.docs_only }}
+          IMAGE: ${{ needs.scope.outputs.worker }}
+          LINUX: ${{ needs.linux.result }}
+          WORKER: ${{ needs.worker.result }}
+        run: |
+          echo "Scope: $PLAN · Linux: $LINUX · Worker: $WORKER" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$PLAN" = success
+          if [ "$DOCS_ONLY" = true ]; then test "$LINUX" = skipped; else test "$LINUX" = success; fi
+          if [ "$IMAGE" = true ]; then test "$WORKER" = success; else test "$WORKER" = skipped; fi

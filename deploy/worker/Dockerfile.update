@@ -1,0 +1,27 @@
+# Refresh the base runtime, package locks and OS security updates of an existing worker.
+# Build with: docker build -t herald-worker:0.1.0 --build-arg BASE=herald-worker:backup -f deploy/worker/Dockerfile.update .
+ARG BASE=herald-worker:0.1.0
+ARG NODE_VERSION=26.15.1
+FROM node:${NODE_VERSION}-trixie-slim AS runtime
+FROM ${BASE}
+USER root
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
+WORKDIR /opt/worker
+COPY deploy/worker/package.json deploy/worker/package-lock.json ./
+RUN npm install --global --ignore-scripts --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')" && \
+    npm ci --strict-allow-scripts --omit=dev --no-audit --no-fund && \
+    test -x node_modules/.bin/pi && test -x node_modules/.bin/opencode && \
+    test -x node_modules/@larksuite/cli/bin/lark-cli && npm cache clean --force
+COPY deploy/worker/authoring.package.json /opt/authoring/package.json
+COPY deploy/worker/authoring.package-lock.json /opt/authoring/package-lock.json
+RUN cd /opt/authoring && npm ci --ignore-scripts --no-audit --no-fund && npm cache clean --force
+COPY core/profile.mjs ./core/profile.mjs
+COPY --chmod=755 deploy/worker/prepare.mjs deploy/worker/herald-tool.mjs ./
+COPY prompts/*.mjs ./prompts/
+# COPY --chmod also affects newly created parents on some builders.
+RUN chmod 755 core prompts && chmod 644 core/profile.mjs prompts/*.mjs
+USER 10001:10001
+WORKDIR /workspace
+ENTRYPOINT ["node"]

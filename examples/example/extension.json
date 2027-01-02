@@ -1,0 +1,8 @@
+{
+ "name": "example",
+ "version": "1.0.0",
+ "description": "Reference minimal extension demonstrating tools, settings, guides, skills, dashboard cards, and CLI commands (opt-in).",
+ "cliTier": "friend",
+ "herald": ">=0.2",
+ "license": "AGPL-3.0-only"
+}

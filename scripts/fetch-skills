@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// Fetch the third-party skills listed in skills/manifest.json (falling back to deploy/skills-manifest.example.json)
+// into skills/ (not kept in the repo: each source has its own license). Every source is checked out at its pinned
+// commit, sparsely, one shallow fetch per source.
+// Usage: scripts/fetch-skills [--instance] [skill ...]   (no names: all non-optional skills). Directories that the manifest
+// does not list (your own skills) are left alone; listed ones are replaced.
+import {readFileSync, existsSync, mkdtempSync, rmSync, cpSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {ensureSkillsDir, resolveAppRoot, resolveInstanceTargets} from './init.mjs';
+
+const root = resolveAppRoot();
+const args = process.argv.slice(2);
+const wanted = args.filter(arg => arg !== '--instance');
+const instance = args.includes('--instance') || process.env.HERALD_DATA || process.env.HERALD_INSTANCE || process.env.HERALD_ETC_DIR;
+const target = process.env.HERALD_SKILLS ? resolve(process.env.HERALD_SKILLS)
+ : instance ? resolveInstanceTargets(root).skillsDir : join(root, 'skills');
+const manifestFile = existsSync(join(target, 'manifest.json'))
+ ? join(target, 'manifest.json')
+ : join(root, 'deploy/skills-manifest.example.json');
+const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+
+// One list of {name, repo, commit, path}: the top-level `skills` come from `source` at `commit` (under skills/<name>).
+const all = [
+ ...(manifest.skills || []).map(name => ({name, repo: manifest.source, commit: manifest.commit, path: `skills/${name}`})),
+ ...Object.entries(manifest.sources || {}).filter(([, s]) => s.repo).map(([name, s]) => ({name, repo: s.repo, commit: s.commit, path: s.path || name, optional: !!s.optional})),
+];
+const unknown = wanted.filter(n => !all.some(s => s.name === n));
+if (unknown.length) { console.error(`fetch-skills: not in the manifest: ${unknown.join(', ')}`); process.exit(1); }
+// Optional sources (a license that isn't open source) are fetched only when named.
+const picked = wanted.length ? all.filter(s => wanted.includes(s.name)) : all.filter(s => !s.optional);
+for (const {name,path} of picked) {
+ if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name) || !path.split('/').every(p=>/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(p)))
+  throw new Error('Invalid skill name or relative path');
+}
+
+const groups = new Map();
+for (const s of picked) { const key = `${s.repo}@${s.commit}`; groups.set(key, [...(groups.get(key) || []), s]); }
+
+ensureSkillsDir(target);
+const git = (cwd, ...args) => execFileSync('git', args, {cwd, stdio: ['ignore', 'ignore', 'inherit']});
+let failed = 0;
+for (const [key, skills] of groups) {
+ const [{repo, commit}] = skills;
+ const tmp = mkdtempSync(join(tmpdir(), 'herald-skills-'));
+ try {
+  console.log(`${repo} @ ${commit.slice(0, 7)}: ${skills.map(s => s.name).join(', ')}`);
+  git(tmp, 'init', '-q');
+  git(tmp, 'remote', 'add', 'origin', repo);
+  git(tmp, 'sparse-checkout', 'set', ...skills.map(s => s.path));
+  git(tmp, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit);
+  // A restrictive operator umask must not make new skill assets unreadable by the worker.
+  const mask = process.umask(0o022);
+  try {
+   git(tmp, 'checkout', '-q', 'FETCH_HEAD');
+   for (const s of skills) {
+    const from = join(tmp, s.path);
+    if (!existsSync(join(from, 'SKILL.md'))) { console.error(`  ${s.name}: no SKILL.md at ${s.path}`); failed++; continue; }
+    rmSync(join(target, s.name), {recursive: true, force: true});
+    cpSync(from, join(target, s.name), {recursive: true});
+   }
+  } finally { process.umask(mask); }
+ } catch (e) { console.error(`  ${key}: ${e.message.split('\n')[0]}`); failed += skills.length; }
+ finally { rmSync(tmp, {recursive: true, force: true}); }
+}
+console.log(failed ? `fetch-skills: ${failed} skill(s) failed` : `fetch-skills: ${picked.length} skill(s) in ${target}`);
+process.exitCode = failed ? 1 : 0;

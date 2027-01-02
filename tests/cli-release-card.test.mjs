@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+test('CLI release sends a single display-only card with a complete text fallback', async t=>{
+ const root=mkdtempSync(join(tmpdir(),'release-card-'));
+ process.env.HERALD_KEY=join(root,'key');
+ process.env.HERALD_DATA=root;
+ process.env.HERALD_PROFILE=JSON.stringify({agent:{name:'Assistant'},publicUrl:'https://example.org',
+  cli:{releaseChat:{space:'lab',chatId:'room'}}});
+ writeFileSync(process.env.HERALD_KEY,randomBytes(32));
+ const {db,saveCredential,getSetting,setSetting}=await import('../core/store.ts');
+ t.after(()=>{db.close();rmSync(root,{recursive:true,force:true});});
+ const {HERALD_VERSION}=await import('../core/version.ts');
+ const {cardFor}=await import('../channels/feishu/cards.ts');
+ const {announceRelease,releases}=await import('../channels/cli/site.ts');
+ const release=releases().find(r=>r.version===HERALD_VERSION);
+ assert.ok(release);
+ saveCredential('lab','feishu',{enabled:true,appId:'bot'});
+ announceRelease();
+ announceRelease();
+ const rows=db.prepare('SELECT * FROM outbox WHERE ref=?').all('cli-release:'+HERALD_VERSION);
+ assert.equal(rows.length,1);
+ const [o]=rows;
+ assert.equal(o.status,'pending');
+ const origin=JSON.parse(o.origin);
+ const card=cardFor(o,origin);
+ assert.ok(card.header.title.content.includes(HERALD_VERSION));
+ assert.ok(JSON.stringify(card).includes('https://example.org/cli#changelog'));
+ for(const item of release.items)assert.ok(o.body.includes(item.replaceAll('`','')));
+ assert.equal(getSetting('cliAnnounced'),HERALD_VERSION);
+ const rich=JSON.parse(o.rich);
+ assert.equal(cardFor({...o,rich:JSON.stringify({...rich,groupCard:false})},origin),null);
+ assert.equal(cardFor({...o,rich:JSON.stringify({...rich,buttons:[{label:'Reply',reply:'test'}]})},origin),null);
+ assert.equal(cardFor({...o,kind:'approval'},origin),null);
+ setSetting('cliAnnounced','99.0.0');
+ announceRelease();
+ assert.equal(db.prepare('SELECT count(*) AS n FROM outbox').get().n,1);
+});

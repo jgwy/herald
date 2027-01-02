@@ -1,0 +1,7 @@
+{
+  "name": "example-fleet",
+  "version": "1.0.0",
+  "description": "Opt-in peer status and title-only proposals between personal and team instances.",
+  "herald": ">=0.2",
+  "license": "AGPL-3.0-only"
+}

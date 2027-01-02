@@ -1,0 +1,8 @@
+{
+ "name": "example-skill-review",
+ "version": "1.0.0",
+ "description": "Personal skills and reviewer-approved publication to a team space",
+ "herald": ">=0.2.1",
+ "requiresSdk": ["skills.scoped"],
+ "license": "AGPL-3.0-only"
+}

@@ -1,0 +1,7 @@
+{
+ "name": "codex",
+ "version": "1.0.0",
+ "description": "OpenAI Codex CLI，任务容器里运行，模型调用经控制服务中转计费。",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

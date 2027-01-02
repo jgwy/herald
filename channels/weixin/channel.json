@@ -1,0 +1,7 @@
+{
+ "name": "weixin",
+ "version": "1.0.0",
+ "description": "微信通道（腾讯 iLink 智能体接口）",
+ "herald": ">=0.1",
+ "license": "AGPL-3.0-only"
+}

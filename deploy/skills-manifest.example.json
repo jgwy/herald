@@ -1,0 +1,47 @@
+{
+ "_note": "Third-party skills fetched by scripts/fetch-skills (not kept in this repo; each source keeps its own license). The default set is Apache-2.0. Add an entry under sources ({repo, commit, path, license}) to fetch more; check its license first.",
+ "source": "https://github.com/anthropics/skills",
+ "commit": "ca45fc496a3436251f191354091d557da31c15b5",
+ "license": "Apache-2.0",
+ "skills": [
+  "doc-coauthoring",
+  "frontend-design",
+  "internal-comms",
+  "skill-creator",
+  "web-artifacts-builder"
+ ],
+ "installedFor": [
+  "claude-code",
+  "codex"
+ ],
+ "sources": {
+  "docx": {
+   "repo": "https://github.com/anthropics/skills",
+   "commit": "ca45fc496a3436251f191354091d557da31c15b5",
+   "path": "skills/docx",
+   "license": "source-available (see its LICENSE.txt); not fetched unless named: scripts/fetch-skills docx",
+   "optional": true
+  },
+  "pdf": {
+   "repo": "https://github.com/anthropics/skills",
+   "commit": "ca45fc496a3436251f191354091d557da31c15b5",
+   "path": "skills/pdf",
+   "license": "source-available (see its LICENSE.txt)",
+   "optional": true
+  },
+  "pptx": {
+   "repo": "https://github.com/anthropics/skills",
+   "commit": "ca45fc496a3436251f191354091d557da31c15b5",
+   "path": "skills/pptx",
+   "license": "source-available (see its LICENSE.txt)",
+   "optional": true
+  },
+  "xlsx": {
+   "repo": "https://github.com/anthropics/skills",
+   "commit": "ca45fc496a3436251f191354091d557da31c15b5",
+   "path": "skills/xlsx",
+   "license": "source-available (see its LICENSE.txt)",
+   "optional": true
+  }
+ }
+}
